@@ -1,0 +1,3509 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FX Lab">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex, nofollow">
+<title>FX Backtest Lab</title>
+<link id="apple-touch-icon" rel="apple-touch-icon" href="">
+<link id="pwa-manifest" rel="manifest" href="">
+<style>
+:root {
+  --bg: #000000;
+  --surface: #0a0a0a;
+  --surface2: #121212;
+  --border: #1e2228;
+  --text: #e6edf3;
+  --muted: #7d8590;
+  --accent: #38bdf8;
+  --green: #10b981;
+  --red: #ef4444;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", sans-serif;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+button, input, select {
+  font-family: inherit;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="password"], select {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.hidden { display: none !important; }
+
+#app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+  background: var(--bg);
+}
+
+/* Header */
+.top-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px 4px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  gap: 8px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.brand-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+}
+.nav-tabs {
+  display: flex;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 2px;
+  gap: 2px;
+}
+.nav-tab {
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.nav-tab.active {
+  background: #1f2937;
+  color: #ffffff;
+}
+
+/* Status Bar */
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  gap: 6px;
+}
+.bal-group {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.bal-val {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bal-pct {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+.bal-pct.neg {
+  background: rgba(239, 68, 68, 0.16);
+  color: var(--red);
+}
+.prop-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.prop-item strong { color: var(--text); font-weight: 600; }
+
+/* Fullscreen compact mode */
+#app.wide-mode .top-header,
+#app.wide-mode .status-bar {
+  display: none;
+}
+
+/* Replay Banner */
+.replay-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px;
+  background: rgba(56, 189, 248, 0.12);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.replay-exit-btn {
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Views */
+.view-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Toolbar */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+.toolbar::-webkit-scrollbar { display: none; }
+.tb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 27px;
+  padding: 0 9px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #cbd5e1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tb-btn.active {
+  border-color: var(--accent);
+  color: #ffffff;
+  background: rgba(56, 189, 248, 0.16);
+}
+.tb-btn.danger-active {
+  border-color: var(--red);
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.16);
+}
+.tb-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+.sma-dots {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+.sma-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.candle-icon {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+}
+.candle-icon span {
+  width: 4px;
+  height: 10px;
+  border-radius: 1px;
+}
+
+/* Split Chart Area */
+.charts-stack {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: var(--bg);
+  overflow: hidden;
+}
+.chart-box {
+  position: relative;
+  width: 100%;
+  min-height: 80px;
+  background: var(--bg);
+  overflow: hidden;
+}
+#htf-box {
+  flex: 0 0 42%;
+}
+#main-box {
+  flex: 1 1 auto;
+}
+.chart-box canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* Split Divider */
+.split-divider {
+  height: 12px;
+  background: #07090c;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: row-resize;
+  touch-action: none;
+  flex-shrink: 0;
+  z-index: 15;
+}
+.split-handle {
+  width: 40px;
+  height: 3px;
+  border-radius: 2px;
+  background: #334155;
+}
+
+/* Chart Overlays */
+.chart-overlay-top {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  right: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 10;
+}
+.info-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(10, 10, 10, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11px;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wide-bal-pill {
+  pointer-events: auto;
+  display: none;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(10, 10, 10, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#app.wide-mode .wide-bal-pill { display: inline-flex; gap: 4px; }
+
+.htf-tf-select {
+  pointer-events: auto;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.htf-close-btn {
+  pointer-events: auto;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(15, 15, 15, 0.85);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.auto-btn {
+  position: absolute;
+  right: 60px;
+  bottom: 30px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: rgba(10, 10, 10, 0.88);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  z-index: 12;
+}
+
+/* Active Position Floating Pill */
+.pos-pill {
+  position: absolute;
+  top: 34px;
+  left: 6px;
+  z-index: 14;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(10, 12, 16, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  max-width: calc(100% - 68px);
+}
+.pos-row-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pos-side-badge {
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.pos-side-badge.buy { background: rgba(16, 185, 129, 0.22); color: var(--green); }
+.pos-side-badge.sell { background: rgba(239, 68, 68, 0.22); color: var(--red); }
+.pos-actions {
+  display: flex;
+  gap: 5px;
+}
+.pos-act-btn {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  background: #181c22;
+  border: 1px solid #2b323c;
+  color: #e2e8f0;
+}
+.pos-act-btn.close-all {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(239, 68, 68, 0.55);
+  color: #fca5a5;
+}
+
+/* Bottom Bar (Fixed Height!) */
+.bottom-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  height: 52px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+  z-index: 30;
+}
+.bb-btn {
+  height: 38px;
+  border-radius: 9px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 10px;
+  white-space: nowrap;
+  touch-action: none;
+}
+.bb-btn.pressing {
+  background: rgba(56, 189, 248, 0.24);
+  border-color: var(--accent);
+}
+.bb-btn.primary {
+  flex: 1.5;
+  border-color: var(--accent);
+  color: #ffffff;
+  background: rgba(56, 189, 248, 0.12);
+}
+.bb-btn.order-trigger {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #ffffff;
+  font-weight: 700;
+  padding: 0 14px;
+}
+.bb-btn.confirm-order {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #ffffff;
+  font-weight: 700;
+  padding: 0 14px;
+  flex-shrink: 0;
+}
+.bb-btn.cancel-order {
+  width: 38px;
+  padding: 0;
+  flex-shrink: 0;
+}
+.prep-summary {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: #e2e8f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Order Floating Popup & Backdrop */
+.popup-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 40;
+  touch-action: none;
+}
+.order-popup {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: calc(60px + var(--safe-bottom));
+  background: #0d1015;
+  border: 1px solid #26303e;
+  border-radius: 14px;
+  padding: 12px;
+  z-index: 45;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  touch-action: pan-y;
+}
+.order-dir-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.dir-btn {
+  height: 44px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.dir-btn.buy { background: #10b981; }
+.dir-btn.sell { background: #ef4444; }
+.order-cfg-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.cfg-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #141922;
+  border: 1px solid #242c37;
+  border-radius: 9px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.cfg-field label { color: var(--muted); font-size: 11px; }
+.cfg-field input, .cfg-field select {
+  width: 68px;
+  text-align: right;
+  font-weight: 700;
+  font-size: 12px;
+  color: #ffffff;
+}
+.rr-sync-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #cbd5e1;
+  padding: 2px 2px;
+}
+.rr-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1px solid var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: transparent;
+}
+.rr-check.checked { background: #0284c7; }
+
+/* Scrollable Pages (Stats / History / Settings) */
+.scroll-page {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.card-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.stat-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 10px;
+}
+.stat-label { font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+.stat-val { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat-val.pos { color: var(--green); }
+.stat-val.neg { color: var(--red); }
+
+.filter-row {
+  display: flex;
+  gap: 6px;
+}
+.filter-btn {
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.filter-btn.active {
+  border-color: var(--accent);
+  color: #ffffff;
+  background: rgba(56, 189, 248, 0.16);
+}
+.trade-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.trade-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.trade-meta strong { color: #ffffff; font-size: 12px; }
+.trade-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+.replay-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Settings inputs & buttons */
+.form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.form-input {
+  background: #141922;
+  border: 1px solid #26303e;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  color: #ffffff;
+}
+.action-btn {
+  width: 100%;
+  padding: 10px;
+  border-radius: 9px;
+  background: #161d27;
+  border: 1px solid #2b3646;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+.action-btn.primary {
+  background: #0284c7;
+  border-color: #38bdf8;
+}
+.action-btn.danger {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #fca5a5;
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+.modal-card {
+  width: 100%;
+  max-width: 360px;
+  max-height: 84dvh;
+  overflow-y: auto;
+  background: #0d1015;
+  border: 1px solid #26303e;
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 700;
+}
+.modal-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: #181e27;
+  color: var(--muted);
+  font-size: 14px;
+}
+.color-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+.swatch.selected {
+  border-color: #ffffff;
+  transform: scale(1.1);
+}
+.pill-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.opt-pill {
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: #141922;
+  border: 1px solid #242c37;
+  font-size: 11px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+.opt-pill.active {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.18);
+  color: #ffffff;
+}
+.sma-cfg-row {
+  display: grid;
+  grid-template-columns: 28px 64px 52px 34px 1fr;
+  align-items: center;
+  gap: 6px;
+  background: #141922;
+  border: 1px solid #242c37;
+  border-radius: 9px;
+  padding: 7px 8px;
+}
+.color-input {
+  width: 30px;
+  height: 26px;
+  border-radius: 6px;
+  padding: 0;
+  border: 1px solid #334155;
+  background: transparent;
+}
+.fib-lvl-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: calc(52px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  z-index: 80;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
+}
+
+/* Optional Passcode Lock Screen */
+.lock-screen {
+  position: fixed;
+  inset: 0;
+  background: #000000;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+}
+.lock-dots {
+  display: flex;
+  gap: 14px;
+}
+.lock-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #475569;
+}
+.lock-dot.filled {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 70px);
+  gap: 12px;
+}
+.key-btn {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: #12151b;
+  border: 1px solid #242b36;
+  font-size: 22px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.key-btn:active { background: #1e293b; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Header -->
+  <header class="top-header">
+    <div class="brand"><span class="brand-dot"></span><span>FX Lab</span></div>
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-tab="chart">チャート</button>
+      <button class="nav-tab" data-tab="stats">統計</button>
+      <button class="nav-tab" data-tab="history">履歴</button>
+      <button class="nav-tab" data-tab="settings">設定</button>
+    </nav>
+  </header>
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <div class="bal-group">
+      <span class="bal-val" id="balance-val">$50,000.00</span>
+      <span class="bal-pct" id="balance-pct">+0.00%</span>
+    </div>
+    <div class="prop-stats">
+      <span class="prop-item">目標 <strong id="prop-target">0.0/8%</strong></span>
+      <span class="prop-item">日DD <strong id="prop-ddd">0.0/5%</strong></span>
+      <span class="prop-item">総DD <strong id="prop-mdd">0.0/10%</strong></span>
+    </div>
+  </div>
+
+  <!-- Replay Banner -->
+  <div class="replay-banner hidden" id="replay-banner">
+    <span id="replay-label">リプレイ表示中</span>
+    <button class="replay-exit-btn" id="replay-exit-btn">検証に戻る</button>
+  </div>
+
+  <!-- CHART VIEW -->
+  <section class="view-pane" id="view-chart">
+    <div class="toolbar">
+      <button class="tb-btn" data-tf="3m">3m</button>
+      <button class="tb-btn active" data-tf="15m">15m</button>
+      <button class="tb-btn" data-tf="1H">1H</button>
+      <button class="tb-btn" data-tf="4H">4H</button>
+      <div class="tb-sep"></div>
+      <button class="tb-btn" id="btn-htf">上位足</button>
+      <button class="tb-btn" id="btn-wide" title="広画面切替">⤢</button>
+      <div class="tb-sep"></div>
+      <button class="tb-btn active" id="btn-sma">
+        <span>SMA</span>
+        <span class="sma-dots" id="tb-sma-dots"></span>
+      </button>
+      <button class="tb-btn" id="btn-candle">
+        <span class="candle-icon"><span id="ci-up"></span><span id="ci-dn"></span></span>
+        <span>足色</span>
+      </button>
+      <div class="tb-sep"></div>
+      <button class="tb-btn" id="btn-draw-hline">水平線</button>
+      <button class="tb-btn" id="btn-draw-trend">斜め線</button>
+      <button class="tb-btn" id="btn-draw-fib">フィボ</button>
+      <button class="tb-btn" id="btn-draw-del">削除</button>
+    </div>
+
+    <div class="charts-stack" id="charts-stack">
+      <!-- HTF Split Pane -->
+      <div class="chart-box hidden" id="htf-box">
+        <canvas id="htf-canvas"></canvas>
+        <div class="chart-overlay-top">
+          <div style="display:flex;align-items:center;gap:5px;pointer-events:auto;">
+            <select class="htf-tf-select" id="htf-tf-select">
+              <option value="15m">15m</option>
+              <option value="1H" selected>1H</option>
+              <option value="4H">4H</option>
+              <option value="D1">D1</option>
+            </select>
+            <span class="info-pill" id="htf-info">C:-</span>
+            <button class="htf-close-btn" id="htf-close-btn">✕</button>
+          </div>
+        </div>
+        <button class="auto-btn hidden" id="htf-auto-btn">Auto</button>
+      </div>
+
+      <!-- Draggable Split Divider -->
+      <div class="split-divider hidden" id="split-divider">
+        <div class="split-handle"></div>
+      </div>
+
+      <!-- Main Chart Pane -->
+      <div class="chart-box" id="main-box">
+        <canvas id="main-canvas"></canvas>
+        <div class="chart-overlay-top">
+          <button class="info-pill" id="main-info">XAUUSD 15m | 読込中...</button>
+          <span class="wide-bal-pill" id="wide-bal-pill">$50,000 +0.0%</span>
+        </div>
+
+        <!-- Active Position Floating Pill -->
+        <div class="pos-pill hidden" id="pos-pill">
+          <div class="pos-row-top">
+            <span class="pos-side-badge buy" id="pos-side-badge">BUY</span>
+            <span id="pos-lot-txt">0.10L</span>
+            <span id="pos-pnl-txt">+$0.00 (+0.00R)</span>
+          </div>
+          <div class="pos-actions">
+            <button class="pos-act-btn" id="btn-be">建値</button>
+            <button class="pos-act-btn" id="btn-half">半決</button>
+            <button class="pos-act-btn close-all" id="btn-close-all">全決</button>
+          </div>
+        </div>
+
+        <button class="auto-btn hidden" id="main-auto-btn">Auto</button>
+      </div>
+    </div>
+
+    <!-- Fixed-Height Bottom Bar -->
+    <div class="bottom-bar" id="bar-normal">
+      <button class="bb-btn" id="btn-step-back">◀ 1本戻す</button>
+      <button class="bb-btn primary" id="btn-step-fwd">1本進める ▶</button>
+      <button class="bb-btn" id="btn-auto-play">▶ 自動</button>
+      <button class="bb-btn" id="btn-speed">1x</button>
+      <button class="bb-btn order-trigger" id="btn-order-menu">注文</button>
+    </div>
+
+    <!-- Same-Height Order Confirmation Bar -->
+    <div class="bottom-bar hidden" id="bar-confirm">
+      <button class="bb-btn cancel-order" id="btn-cancel-prep">✕</button>
+      <div class="prep-summary" id="prep-summary">BUY 0.10L | リスク $250 | RR 1:1.00</div>
+      <button class="bb-btn confirm-order" id="btn-confirm-order">✓ 注文確定</button>
+    </div>
+  </section>
+
+  <!-- STATS VIEW -->
+  <section class="view-pane hidden" id="view-stats">
+    <div class="scroll-page">
+      <div class="card">
+        <div class="card-title">パフォーマンス概要</div>
+        <div class="stat-grid">
+          <div class="stat-box"><div class="stat-label">総トレード数</div><div class="stat-val" id="st-count">0</div></div>
+          <div class="stat-box"><div class="stat-label">勝率</div><div class="stat-val" id="st-winrate">0.0%</div></div>
+          <div class="stat-box"><div class="stat-label">総損益</div><div class="stat-val" id="st-pnl">$0.00</div></div>
+          <div class="stat-box"><div class="stat-label">PF (プロフィットファクター)</div><div class="stat-val" id="st-pf">0.00</div></div>
+          <div class="stat-box"><div class="stat-label">平均獲得R / 期待値R</div><div class="stat-val" id="st-avgr">0.00R</div></div>
+          <div class="stat-box"><div class="stat-label">最大ドローダウン</div><div class="stat-val neg" id="st-maxdd">0.00%</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">残高推移カーブ</div>
+        <canvas id="equity-canvas" style="width:100%;height:180px;display:block;"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- HISTORY VIEW -->
+  <section class="view-pane hidden" id="view-history">
+    <div class="scroll-page">
+      <div class="filter-row">
+        <button class="filter-btn active" data-filter="all">すべて</button>
+        <button class="filter-btn" data-filter="win">勝ち</button>
+        <button class="filter-btn" data-filter="loss">負け</button>
+      </div>
+      <div id="history-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS VIEW -->
+  <section class="view-pane hidden" id="view-settings">
+    <div class="scroll-page">
+      <div class="card">
+        <div class="card-title"><span>検証開始日時の指定</span><span style="font-size:11px;color:var(--muted);" id="data-range-lbl">内蔵: 2015〜2026年</span></div>
+        <div class="form-row">
+          <span>日付 (年/月/日)</span>
+          <input type="date" class="form-input" id="set-start-date" min="2015-01-05" max="2026-12-10" value="2025-02-26">
+        </div>
+        <div class="form-row">
+          <span>時刻 (UTC)</span>
+          <input type="time" class="form-input" id="set-start-time" value="08:00">
+        </div>
+        <button class="action-btn primary" id="btn-date-new">この日付から新規開始（成績リセット）</button>
+        <button class="action-btn" id="btn-date-jump">この日付へ移動（成績維持）</button>
+        <button class="action-btn" id="btn-date-rand">ランダム日付で開始（ブラインド）</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">表示・インジケーター設定</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="action-btn" id="set-open-sma">SMA設定 (20/70/200)</button>
+          <button class="action-btn" id="set-open-candle">ロウソク足の色</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">口座・プロップルール設定</div>
+        <div class="form-row">
+          <span>初期残高 ($)</span>
+          <input type="number" class="form-input" id="set-init-bal" value="50000" step="1000" style="width:120px;text-align:right;">
+        </div>
+        <div class="form-row">
+          <span>利益目標 (%)</span>
+          <input type="number" class="form-input" id="set-target-pct" value="8" step="0.5" style="width:90px;text-align:right;">
+        </div>
+        <div class="form-row">
+          <span>日次最大DD (%)</span>
+          <input type="number" class="form-input" id="set-ddd-pct" value="5" step="0.5" style="width:90px;text-align:right;">
+        </div>
+        <div class="form-row">
+          <span>全体最大DD (%)</span>
+          <input type="number" class="form-input" id="set-mdd-pct" value="10" step="0.5" style="width:90px;text-align:right;">
+        </div>
+        <button class="action-btn" id="btn-save-prop">口座ルールを反映</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">MT5 ヒストリカルCSV読込</div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.4;">
+          MT5から出力した3分足/1分足/15分足CSV（日時,始値,高値,安値,終値）を読み込めます。
+        </div>
+        <input type="file" id="csv-file-input" accept=".csv,.txt" style="font-size:11px;color:#cbd5e1;">
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>パスコードロック (任意)</span><span id="passcode-status" style="font-size:11px;color:var(--muted);">OFF</span></div>
+        <div class="form-row">
+          <span>4桁の暗証番号</span>
+          <input type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" class="form-input" id="set-passcode" placeholder="例: 1234" style="width:110px;text-align:center;">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="action-btn" id="btn-set-passcode">ロックを設定/更新</button>
+          <button class="action-btn" id="btn-clear-passcode">ロック解除 (OFF)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">データ管理</div>
+        <button class="action-btn danger" id="btn-reset-all">成績・履歴・描画をすべて初期化</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Order Popup Backdrop & Popup -->
+<div class="popup-backdrop hidden" id="order-backdrop"></div>
+<div class="order-popup hidden" id="order-popup">
+  <div class="order-dir-row">
+    <button class="dir-btn buy" id="btn-prep-buy">▲ 買い準備 (BUY)</button>
+    <button class="dir-btn sell" id="btn-prep-sell">▼ 売り準備 (SELL)</button>
+  </div>
+  <div class="order-cfg-grid">
+    <div class="cfg-field">
+      <label>残高%</label>
+      <input type="number" id="inp-risk" value="0.5" step="0.1" min="0.1" max="10">
+    </div>
+    <div class="cfg-field">
+      <label>RR</label>
+      <select id="inp-rr">
+        <option value="1" selected>1:1</option>
+        <option value="1.5">1:1.5</option>
+        <option value="2">1:2</option>
+        <option value="2.5">1:2.5</option>
+        <option value="3">1:3</option>
+        <option value="4">1:4</option>
+        <option value="5">1:5</option>
+      </select>
+    </div>
+  </div>
+  <button class="rr-sync-row" id="btn-rr-sync">
+    <span class="rr-check checked" id="rr-check-box">✓</span>
+    <span>RR連動（SL移動でTP自動調整）</span>
+  </button>
+</div>
+
+<!-- SMA Settings Modal -->
+<div class="modal-overlay hidden" id="modal-sma">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span>SMA設定</span>
+      <button class="modal-close" data-close="modal-sma">✕</button>
+    </div>
+    <div id="sma-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    <button class="action-btn primary" data-close="modal-sma">完了</button>
+  </div>
+</div>
+
+<!-- Candle Color Modal -->
+<div class="modal-overlay hidden" id="modal-candle">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span>ロウソク足の色設定</span>
+      <button class="modal-close" data-close="modal-candle">✕</button>
+    </div>
+    <div class="pill-group" id="candle-presets"></div>
+    <div class="form-row"><span>陽線 (実体)</span><input type="color" class="color-input" id="col-up-body"></div>
+    <div class="form-row"><span>陽線 (ヒゲ)</span><input type="color" class="color-input" id="col-up-wick"></div>
+    <div class="form-row"><span>陰線 (実体)</span><input type="color" class="color-input" id="col-dn-body"></div>
+    <div class="form-row"><span>陰線 (ヒゲ)</span><input type="color" class="color-input" id="col-dn-wick"></div>
+    <button class="action-btn primary" data-close="modal-candle">完了</button>
+  </div>
+</div>
+
+<!-- Drawing Detail Modal (Double-Tap) -->
+<div class="modal-overlay hidden" id="modal-draw">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span id="draw-modal-title">描画設定</span>
+      <button class="modal-close" data-close="modal-draw">✕</button>
+    </div>
+    <div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">色</div>
+      <div class="color-swatches" id="draw-swatches"></div>
+    </div>
+    <div class="form-row">
+      <span>太さ</span>
+      <div class="pill-group" id="draw-width-pills">
+        <button class="opt-pill" data-w="1">細 (1px)</button>
+        <button class="opt-pill" data-w="1.5">中 (1.5px)</button>
+        <button class="opt-pill" data-w="2.5">太 (2.5px)</button>
+      </div>
+    </div>
+    <div class="form-row">
+      <span>線種</span>
+      <div class="pill-group" id="draw-style-pills">
+        <button class="opt-pill" data-s="solid">実線</button>
+        <button class="opt-pill" data-s="dashed">破線</button>
+        <button class="opt-pill" data-s="dotted">点線</button>
+      </div>
+    </div>
+    <div id="draw-fib-section" class="hidden" style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--border);padding-top:10px;">
+      <div class="form-row">
+        <span>背景の塗りつぶし</span>
+        <button class="opt-pill" id="btn-fib-fill">OFF</button>
+      </div>
+      <div class="form-row">
+        <span>上下反転</span>
+        <button class="opt-pill" id="btn-fib-flip">0% ↔ 100% 反転</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted);">フィボナッチ数値 (%)</div>
+      <div id="fib-levels-list" style="display:flex;flex-direction:column;gap:6px;max-height:170px;overflow-y:auto;"></div>
+      <button class="action-btn" id="btn-fib-add">+ 数値レベルを追加</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
+      <button class="action-btn danger" id="btn-draw-delete-one">この描画を削除</button>
+      <button class="action-btn primary" data-close="modal-draw">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Date Modal (Header Tap) -->
+<div class="modal-overlay hidden" id="modal-date">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span>開始日時の変更</span>
+      <button class="modal-close" data-close="modal-date">✕</button>
+    </div>
+    <div class="form-row">
+      <span>日付</span>
+      <input type="date" class="form-input" id="q-start-date" min="2015-01-05" max="2026-12-10" value="2025-02-26">
+    </div>
+    <div class="form-row">
+      <span>時刻 (UTC)</span>
+      <input type="time" class="form-input" id="q-start-time" value="08:00">
+    </div>
+    <button class="action-btn primary" id="q-date-new">この日付から新規開始（成績リセット）</button>
+    <button class="action-btn" id="q-date-jump">この日付へ移動（成績維持）</button>
+    <button class="action-btn" id="q-date-rand">ランダム日付で開始</button>
+  </div>
+</div>
+
+<!-- Optional Passcode Lock Screen -->
+<div class="lock-screen hidden" id="lock-screen">
+  <div style="font-size:16px;font-weight:700;">FX Backtest Lab</div>
+  <div style="font-size:12px;color:var(--muted);" id="lock-msg">パスコードを入力してください</div>
+  <div class="lock-dots" id="lock-dots">
+    <span class="lock-dot"></span><span class="lock-dot"></span><span class="lock-dot"></span><span class="lock-dot"></span>
+  </div>
+  <div class="keypad" id="keypad"></div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'fx_backtest_lab_pwa_v1';
+  const PASSCODE_KEY = 'fx_backtest_lab_passcode';
+  const PRICE_AXIS_W = 54;
+  const TIME_AXIS_H = 26;
+  const TF_MIN = { '3m': 3, '15m': 15, '1H': 60, '4H': 240, 'D1': 1440 };
+  const SPEEDS = [1, 2, 4, 8];
+  const DRAW_COLORS = ['#ffffff', '#38bdf8', '#f59e0b', '#ef4444', '#10b981', '#a855f7', '#94a3b8'];
+  const DEFAULT_FIB_LEVELS = [0, 38.2, 50, 61.8, 100, 138.2, 161.8, 200];
+  const CANDLE_PRESETS = [
+    { name: '標準', up: '#10b981', upW: '#10b981', dn: '#ef4444', dnW: '#ef4444' },
+    { name: '青/赤', up: '#38bdf8', upW: '#38bdf8', dn: '#f43f5e', dnW: '#f43f5e' },
+    { name: '白/灰', up: '#ffffff', upW: '#e2e8f0', dn: '#64748b', dnW: '#64748b' },
+    { name: '緑/白', up: '#22c55e', upW: '#22c55e', dn: '#f8fafc', dnW: '#cbd5e1' },
+    { name: 'シアン/橙', up: '#06b6d4', upW: '#06b6d4', dn: '#f97316', dnW: '#f97316' },
+    { name: 'モノクロ', up: '#e5e7eb', upW: '#e5e7eb', dn: '#374151', dnW: '#9ca3af' }
+  ];
+
+  // Dynamic PWA Icon & Manifest generation (works standalone in single HTML file)
+  function setupPWA() {
+    try {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      g.fillStyle = '#000000';
+      g.fillRect(0, 0, 512, 512);
+      // Subtle glow
+      const grd = g.createRadialGradient(256, 256, 30, 256, 256, 250);
+      grd.addColorStop(0, 'rgba(56,189,248,0.22)');
+      grd.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = grd;
+      g.fillRect(0, 0, 512, 512);
+      // Minimal candlesticks graphic
+      const bars = [
+        { x: 115, h: 150, l: 330, o: 295, c: 205, up: true },
+        { x: 185, h: 170, l: 345, o: 215, c: 290, up: false },
+        { x: 255, h: 140, l: 315, o: 280, c: 180, up: true },
+        { x: 325, h: 110, l: 260, o: 195, c: 135, up: true },
+        { x: 395, h: 90, l: 230, o: 145, c: 115, up: true }
+      ];
+      bars.forEach(b => {
+        const col = b.up ? '#10b981' : '#ef4444';
+        g.strokeStyle = col; g.lineWidth = 10;
+        g.beginPath(); g.moveTo(b.x, b.h); g.lineTo(b.x, b.l); g.stroke();
+        g.fillStyle = col;
+        const top = Math.min(b.o, b.c), ht = Math.max(16, Math.abs(b.o - b.c));
+        g.fillRect(b.x - 20, top, 40, ht);
+      });
+      // Cyan SMA wave
+      g.strokeStyle = '#38bdf8'; g.lineWidth = 12; g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(70, 355);
+      g.bezierCurveTo(180, 310, 260, 230, 440, 145);
+      g.stroke();
+      const iconUrl = c.toDataURL('image/png');
+      const link = document.getElementById('apple-touch-icon');
+      if (link) link.href = iconUrl;
+      const manifest = {
+        name: 'FX Backtest Lab',
+        short_name: 'FX Lab',
+        start_url: './',
+        display: 'standalone',
+        background_color: '#000000',
+        theme_color: '#000000',
+        icons: [{ src: iconUrl, sizes: '512x512', type: 'image/png' }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      const mLink = document.getElementById('pwa-manifest');
+      if (mLink) mLink.href = URL.createObjectURL(blob);
+    } catch (e) {}
+  }
+
+  // Application State
+  const state = {
+    baseBars: [],       // 3m bars
+    isCsvData: false,
+    curIdx: 4200,       // index in baseBars
+    mainTf: '15m',
+    htfTf: '1H',
+    showHtf: false,
+    htfRatio: 0.42,
+    wideMode: false,
+
+    // Account & Prop
+    initBal: 50000,
+    balance: 50000,
+    peakBal: 50000,
+    dayStartBal: 50000,
+    dayKey: '',
+    maxDdPct: 0,
+    targetPct: 8,
+    maxDailyDdPct: 5,
+    maxTotalDdPct: 10,
+
+    // Trading
+    riskPct: 0.5,
+    rrRatio: 1,
+    rrSync: true,
+    prepOrder: null,    // { side, entry, sl, tp, lots, riskAmt }
+    position: null,     // { id, side, entry, entryTime, sl, tp, initSl, lots, initLots, riskAmt }
+    trades: [],         // closed trades
+    replayTrade: null,  // trade being replayed
+    savedCurIdx: null,
+    historyFilter: 'all',
+
+    // Auto play
+    playing: false,
+    speedIdx: 0,
+    playTimer: null,
+
+    // Indicators & Colors
+    smas: [
+      { period: 20, color: '#38bdf8', width: 1.5, enabled: true },
+      { period: 70, color: '#f59e0b', width: 1.5, enabled: false },
+      { period: 200, color: '#ef4444', width: 1.5, enabled: false }
+    ],
+    candleColors: { up: '#10b981', upW: '#10b981', dn: '#ef4444', dnW: '#ef4444' },
+
+    // Drawings
+    drawings: [],
+    selectedDrawId: null,
+    editingDrawId: null,
+    drawMode: null, // 'hline' | 'trend' | 'fib' | null
+
+    // Chart Viewports (main & htf)
+    views: {
+      main: { barWidth: 3.0, rightOffset: 18, autoY: true, yMin: 0, yMax: 100 },
+      htf:  { barWidth: 2.5, rightOffset: 12, autoY: true, yMin: 0, yMax: 100 }
+    },
+
+    // Cached aggregated bars
+    cache: {
+      main: { tf: '', idx: -1, bars: [], smas: [] },
+      htf:  { tf: '', idx: -1, bars: [], smas: [] }
+    }
+  };
+
+  // Seeded PRNG for deterministic realistic XAUUSD 3m history
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function generateSynthetic3m(targetDateStr, targetTimeStr) {
+    const dt = new Date(`${targetDateStr}T${targetTimeStr || '08:00'}:00Z`);
+    const targetTs = isNaN(dt.getTime()) ? Date.UTC(2025, 1, 26, 8, 0) : dt.getTime();
+    const year = new Date(targetTs).getUTCFullYear();
+    // Realistic base gold price by year
+    const basePrices = {
+      2015: 1180, 2016: 1250, 2017: 1275, 2018: 1280, 2019: 1420,
+      2020: 1780, 2021: 1810, 2022: 1820, 2023: 1960, 2024: 2380,
+      2025: 2630, 2026: 2780
+    };
+    let price = basePrices[year] || 2600;
+    const seed = Math.floor(targetTs / 86400000) ^ 0x5A17C3;
+    const rand = mulberry32(seed);
+
+    const PRE_BARS = 4200;   // ~8.75 days of 3m history before start (enough for 4H/1H SMA200 warm-up)
+    const POST_BARS = 9600;  // ~20 trading days ahead
+    const TOTAL = PRE_BARS + POST_BARS;
+    const bars = new Array(TOTAL);
+
+    // Start time aligned to 3m
+    let ts = Math.floor(targetTs / 180000) * 180000 - PRE_BARS * 180000;
+    let trend = (rand() - 0.5) * 0.14;
+    let regimeLeft = 80 + Math.floor(rand() * 240);
+    let volRegime = 1.0;
+
+    for (let i = 0; i < TOTAL; i++) {
+      // Skip weekends realistically
+      const d = new Date(ts);
+      const wd = d.getUTCDay();
+      if (wd === 6) { ts += 2 * 86400000; }
+      else if (wd === 0 && d.getUTCHours() < 22) { ts += (22 - d.getUTCHours()) * 3600000; }
+
+      if (--regimeLeft <= 0) {
+        trend = (rand() - 0.5) * 0.22;
+        volRegime = 0.65 + rand() * 1.1;
+        regimeLeft = 60 + Math.floor(rand() * 260);
+      }
+
+      const hr = new Date(ts).getUTCHours();
+      const sessMult = (hr >= 12 && hr <= 17) ? 1.45 : (hr >= 7 && hr < 12) ? 1.15 : 0.72;
+      const sigma = 0.72 * volRegime * sessMult * (price / 2500);
+
+      // Box-Muller approximate normal
+      const u1 = Math.max(1e-6, rand());
+      const u2 = rand();
+      const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+
+      const open = price;
+      const delta = trend + z * sigma;
+      const close = Math.max(500, open + delta);
+      const wickUp = Math.abs(rand() * rand()) * sigma * 2.1;
+      const wickDn = Math.abs(rand() * rand()) * sigma * 2.1;
+      const high = Math.max(open, close) + wickUp;
+      const low = Math.min(open, close) - wickDn;
+
+      bars[i] = {
+        t: ts,
+        o: +open.toFixed(2),
+        h: +high.toFixed(2),
+        l: +low.toFixed(2),
+        c: +close.toFixed(2)
+      };
+      price = close;
+      ts += 180000;
+    }
+
+    // Find closest index to targetTs
+    let startIdx = PRE_BARS;
+    for (let i = 0; i < TOTAL; i++) {
+      if (bars[i].t >= targetTs) { startIdx = Math.max(300, Math.min(TOTAL - 100, i)); break; }
+    }
+    state.baseBars = bars;
+    state.isCsvData = false;
+    state.curIdx = startIdx;
+    invalidateCache();
+  }
+
+  function invalidateCache() {
+    state.cache.main.idx = -1;
+    state.cache.htf.idx = -1;
+  }
+
+  function getAggregated(paneKey) {
+    const tf = paneKey === 'main' ? state.mainTf : state.htfTf;
+    const idx = state.curIdx;
+    const c = state.cache[paneKey];
+    if (c.tf === tf && c.idx === idx && c.bars.length > 0) return c;
+
+    const stepMs = TF_MIN[tf] * 60000;
+    const base = state.baseBars;
+    const end = Math.min(idx, base.length - 1);
+    const out = [];
+
+    if (tf === '3m') {
+      for (let i = 0; i <= end; i++) out.push(base[i]);
+    } else {
+      let curBucket = -1;
+      let curBar = null;
+      for (let i = 0; i <= end; i++) {
+        const b = base[i];
+        const bucket = Math.floor(b.t / stepMs) * stepMs;
+        if (bucket !== curBucket) {
+          if (curBar) out.push(curBar);
+          curBucket = bucket;
+          curBar = { t: bucket, o: b.o, h: b.h, l: b.l, c: b.c };
+        } else {
+          if (b.h > curBar.h) curBar.h = b.h;
+          if (b.l < curBar.l) curBar.l = b.l;
+          curBar.c = b.c;
+        }
+      }
+      if (curBar) out.push(curBar);
+    }
+
+    // Compute SMAs
+    const smas = state.smas.map(s => {
+      const p = Math.max(2, s.period | 0);
+      const arr = new Array(out.length).fill(null);
+      let sum = 0;
+      for (let i = 0; i < out.length; i++) {
+        sum += out[i].c;
+        if (i >= p) sum -= out[i - p].c;
+        if (i >= p - 1) arr[i] = sum / p;
+      }
+      return arr;
+    });
+
+    c.tf = tf;
+    c.idx = idx;
+    c.bars = out;
+    c.smas = smas;
+    return c;
+  }
+
+  function currentBar() {
+    return state.baseBars[state.curIdx] || { t: Date.now(), o: 2600, h: 2600, l: 2600, c: 2600 };
+  }
+
+  // Persistence (localStorage)
+  let saveDebounce = null;
+  function saveState() {
+    clearTimeout(saveDebounce);
+    saveDebounce = setTimeout(() => {
+      try {
+        const payload = {
+          mainTf: state.mainTf,
+          htfTf: state.htfTf,
+          showHtf: state.showHtf,
+          htfRatio: state.htfRatio,
+          initBal: state.initBal,
+          balance: state.balance,
+          peakBal: state.peakBal,
+          dayStartBal: state.dayStartBal,
+          dayKey: state.dayKey,
+          maxDdPct: state.maxDdPct,
+          targetPct: state.targetPct,
+          maxDailyDdPct: state.maxDailyDdPct,
+          maxTotalDdPct: state.maxTotalDdPct,
+          riskPct: state.riskPct,
+          rrRatio: state.rrRatio,
+          rrSync: state.rrSync,
+          trades: state.trades,
+          position: state.position,
+          smas: state.smas,
+          candleColors: state.candleColors,
+          drawings: state.drawings,
+          startDate: document.getElementById('set-start-date')?.value || '2025-02-26',
+          startTime: document.getElementById('set-start-time')?.value || '08:00',
+          curTs: currentBar().t
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {}
+    }, 200);
+  }
+
+  function loadSavedState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const p = JSON.parse(raw);
+      if (p.mainTf && TF_MIN[p.mainTf]) state.mainTf = p.mainTf;
+      if (p.htfTf && TF_MIN[p.htfTf]) state.htfTf = p.htfTf;
+      if (typeof p.showHtf === 'boolean') state.showHtf = p.showHtf;
+      if (typeof p.htfRatio === 'number') state.htfRatio = Math.max(0.22, Math.min(0.72, p.htfRatio));
+      if (typeof p.initBal === 'number') state.initBal = p.initBal;
+      if (typeof p.balance === 'number') state.balance = p.balance;
+      if (typeof p.peakBal === 'number') state.peakBal = p.peakBal;
+      if (typeof p.dayStartBal === 'number') state.dayStartBal = p.dayStartBal;
+      if (p.dayKey) state.dayKey = p.dayKey;
+      if (typeof p.maxDdPct === 'number') state.maxDdPct = p.maxDdPct;
+      if (typeof p.targetPct === 'number') state.targetPct = p.targetPct;
+      if (typeof p.maxDailyDdPct === 'number') state.maxDailyDdPct = p.maxDailyDdPct;
+      if (typeof p.maxTotalDdPct === 'number') state.maxTotalDdPct = p.maxTotalDdPct;
+      if (typeof p.riskPct === 'number') state.riskPct = p.riskPct;
+      if (typeof p.rrRatio === 'number') state.rrRatio = p.rrRatio;
+      if (typeof p.rrSync === 'boolean') state.rrSync = p.rrSync;
+      if (Array.isArray(p.trades)) state.trades = p.trades;
+      if (p.position) state.position = p.position;
+      if (Array.isArray(p.smas) && p.smas.length === 3) state.smas = p.smas;
+      if (p.candleColors) state.candleColors = p.candleColors;
+      if (Array.isArray(p.drawings)) state.drawings = p.drawings;
+      return p;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Toast helper
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 1900);
+  }
+
+  // Formatting
+  function fmtDate(ts, withYear = false) {
+    const d = new Date(ts);
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const da = String(d.getUTCDate()).padStart(2, '0');
+    const hh = String(d.getUTCHours()).padStart(2, '0');
+    const mm = String(d.getUTCMinutes()).padStart(2, '0');
+    return withYear ? `${y}/${m}/${da} ${hh}:${mm}` : `${m}/${da} ${hh}:${mm}`;
+  }
+  function getSession(ts) {
+    const h = new Date(ts).getUTCHours();
+    if (h >= 0 && h < 7) return 'TYO';
+    if (h >= 7 && h < 13) return 'LDN';
+    if (h >= 13 && h < 21) return 'NY';
+    return 'SYD';
+  }
+  function fmtMoney(v) {
+    return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // Coordinate Helpers for a Pane
+  function getPaneMetrics(paneKey) {
+    const canvas = document.getElementById(paneKey === 'main' ? 'main-canvas' : 'htf-canvas');
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(100, rect.width);
+    const h = Math.max(80, rect.height);
+    const plotW = Math.max(40, w - PRICE_AXIS_W);
+    const plotH = Math.max(40, h - TIME_AXIS_H);
+    const agg = getAggregated(paneKey);
+    const bars = agg.bars;
+    const view = state.views[paneKey];
+    const step = Math.max(1.5, view.barWidth);
+
+    const lastIdx = bars.length - 1;
+    // bar index i -> x coordinate
+    const idxToX = (i) => plotW - (lastIdx - i + view.rightOffset) * step;
+    const xToIdx = (x) => lastIdx + view.rightOffset - (plotW - x) / step;
+
+    // Auto Y scale from visible bars
+    const visStart = Math.max(0, Math.floor(xToIdx(0)) - 1);
+    const visEnd = Math.min(lastIdx, Math.ceil(xToIdx(plotW)) + 1);
+    if (view.autoY) {
+      let lo = Infinity, hi = -Infinity;
+      for (let i = visStart; i <= visEnd; i++) {
+        const b = bars[i];
+        if (!b) continue;
+        if (b.l < lo) lo = b.l;
+        if (b.h > hi) hi = b.h;
+      }
+      if (!isFinite(lo) || !isFinite(hi)) {
+        const cb = currentBar();
+        lo = cb.c - 10; hi = cb.c + 10;
+      }
+      if (state.prepOrder) {
+        lo = Math.min(lo, state.prepOrder.sl, state.prepOrder.tp);
+        hi = Math.max(hi, state.prepOrder.sl, state.prepOrder.tp);
+      }
+      if (state.position) {
+        lo = Math.min(lo, state.position.sl, state.position.tp);
+        hi = Math.max(hi, state.position.sl, state.position.tp);
+      }
+      const pad = Math.max(0.5, (hi - lo) * 0.14);
+      view.yMin = lo - pad;
+      view.yMax = hi + pad;
+    }
+
+    const yMin = view.yMin;
+    const yMax = view.yMax;
+    const priceToY = (p) => plotH - ((p - yMin) / Math.max(1e-6, yMax - yMin)) * plotH;
+    const yToPrice = (y) => yMin + ((plotH - y) / plotH) * (yMax - yMin);
+
+    // Timestamp <-> X conversion (for cross-timeframe drawing & trade sync!)
+    const timeToX = (ts) => {
+      if (bars.length === 0) return 0;
+      const tfMs = TF_MIN[agg.tf] * 60000;
+      if (ts <= bars[0].t) {
+        const diffBars = (bars[0].t - ts) / tfMs;
+        return idxToX(-diffBars);
+      }
+      if (ts >= bars[lastIdx].t) {
+        const diffBars = (ts - bars[lastIdx].t) / tfMs;
+        return idxToX(lastIdx + diffBars);
+      }
+      // Binary search
+      let lo = 0, hi = lastIdx;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (bars[mid].t <= ts) lo = mid; else hi = mid - 1;
+      }
+      return idxToX(lo);
+    };
+
+    const xToTime = (x) => {
+      if (bars.length === 0) return currentBar().t;
+      const tfMs = TF_MIN[agg.tf] * 60000;
+      const fi = xToIdx(x);
+      if (fi < 0) return bars[0].t + Math.round(fi) * tfMs;
+      if (fi >= lastIdx) return bars[lastIdx].t + Math.round(fi - lastIdx) * tfMs;
+      return bars[Math.round(fi)].t;
+    };
+
+    return { canvas, w, h, plotW, plotH, agg, bars, view, step, visStart, visEnd, idxToX, xToIdx, priceToY, yToPrice, timeToX, xToTime };
+  }
+
+  // Draw Arrow Helper (pointing up or down at tip (x, y))
+  function drawArrow(ctx, x, y, dir, color) {
+    // dir: 'up' (tip points upward) or 'down' (tip points downward)
+    const size = 6.5;
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    if (dir === 'up') {
+      ctx.moveTo(x, y - 2);
+      ctx.lineTo(x - size, y + size + 2);
+      ctx.lineTo(x + size, y + size + 2);
+    } else {
+      ctx.moveTo(x, y + 2);
+      ctx.lineTo(x - size, y - size - 2);
+      ctx.lineTo(x + size, y - size - 2);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function applyLineStyle(ctx, style) {
+    if (style === 'dashed') ctx.setLineDash([6, 4]);
+    else if (style === 'dotted') ctx.setLineDash([2, 3]);
+    else ctx.setLineDash([]);
+  }
+
+  // Render Single Chart Pane
+  function renderPane(paneKey) {
+    const box = document.getElementById(paneKey === 'main' ? 'main-box' : 'htf-box');
+    if (!box || box.classList.contains('hidden')) return;
+
+    const m = getPaneMetrics(paneKey);
+    const { canvas, w, h, plotW, plotH, agg, bars, view, step, visStart, visEnd, idxToX, priceToY, timeToX } = m;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const cw = Math.round(w * dpr);
+    const ch = Math.round(h * dpr);
+    if (canvas.width !== cw || canvas.height !== ch) {
+      canvas.width = cw;
+      canvas.height = ch;
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Pure OLED black clear
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, w, h);
+
+    // Clip to plot area
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, plotW, plotH);
+    ctx.clip();
+
+    // Subtle grid
+    const ySpan = view.yMax - view.yMin;
+    const ySteps = paneKey === 'htf' ? 4 : 6;
+    const rawStep = ySpan / ySteps;
+    const mag = Math.pow(10, Math.floor(Math.log10(Math.max(0.01, rawStep))));
+    const norm = rawStep / mag;
+    const niceStep = (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag;
+    const firstPrice = Math.ceil(view.yMin / niceStep) * niceStep;
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 1;
+    for (let p = firstPrice; p <= view.yMax; p += niceStep) {
+      const y = Math.round(priceToY(p)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(plotW, y); ctx.stroke();
+    }
+
+    // Candlesticks
+    const bodyW = Math.max(1, step * 0.68);
+    const cc = state.candleColors;
+    for (let i = visStart; i <= visEnd; i++) {
+      const b = bars[i];
+      if (!b) continue;
+      const x = idxToX(i);
+      const yO = priceToY(b.o);
+      const yC = priceToY(b.c);
+      const yH = priceToY(b.h);
+      const yL = priceToY(b.l);
+      const isUp = b.c >= b.o;
+
+      ctx.strokeStyle = isUp ? cc.upW : cc.dnW;
+      ctx.lineWidth = step < 3 ? 0.9 : 1.1;
+      ctx.beginPath();
+      ctx.moveTo(x, yH);
+      ctx.lineTo(x, yL);
+      ctx.stroke();
+
+      ctx.fillStyle = isUp ? cc.up : cc.dn;
+      const top = Math.min(yO, yC);
+      const bh = Math.max(1, Math.abs(yC - yO));
+      ctx.fillRect(x - bodyW / 2, top, bodyW, bh);
+    }
+
+    // SMAs
+    state.smas.forEach((s, si) => {
+      if (!s.enabled) return;
+      const arr = agg.smas[si];
+      if (!arr) return;
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = s.width || 1.5;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      let started = false;
+      for (let i = visStart; i <= visEnd; i++) {
+        const v = arr[i];
+        if (v == null) { started = false; continue; }
+        const x = idxToX(i);
+        const y = priceToY(v);
+        if (!started) { ctx.moveTo(x, y); started = true; }
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    });
+
+    // Drawings (Synced across Main & HTF!)
+    state.drawings.forEach(dr => {
+      const isSel = dr.id === state.selectedDrawId;
+      ctx.save();
+      ctx.strokeStyle = dr.color || '#ffffff';
+      ctx.lineWidth = (dr.width || 1.5) + (isSel ? 0.6 : 0);
+      applyLineStyle(ctx, dr.style || 'solid');
+
+      if (dr.type === 'hline') {
+        const y = priceToY(dr.price);
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(plotW, y); ctx.stroke();
+        if (isSel) {
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(plotW * 0.5, y, 5, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (dr.type === 'trend') {
+        const x1 = timeToX(dr.t1), y1 = priceToY(dr.p1);
+        const x2 = timeToX(dr.t2), y2 = priceToY(dr.p2);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        if (isSel) {
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#38bdf8';
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 1.5;
+          [[x1, y1], [x2, y2]].forEach(([hx, hy]) => {
+            ctx.beginPath(); ctx.arc(hx, hy, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          });
+        }
+      } else if (dr.type === 'fib') {
+        const x1 = timeToX(dr.t1), y1 = priceToY(dr.p1);
+        const x2 = timeToX(dr.t2), y2 = priceToY(dr.p2);
+        const lx = Math.min(x1, x2), rx = Math.max(x1, x2);
+        const spanX = Math.max(40, rx - lx);
+        const levels = dr.levels || DEFAULT_FIB_LEVELS;
+
+        // Optional background fill
+        if (dr.fillBg) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(255,255,255,0.06)';
+          ctx.fillRect(lx, Math.min(y1, y2), spanX, Math.abs(y2 - y1));
+          ctx.restore();
+        }
+
+        // Diagonal anchor guide
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.restore();
+
+        // Fib horizontal levels
+        ctx.strokeStyle = dr.color || '#ffffff';
+        ctx.lineWidth = dr.width || 1.2;
+        applyLineStyle(ctx, dr.style || 'dotted');
+        ctx.fillStyle = dr.color || '#ffffff';
+        ctx.font = paneKey === 'htf' ? '9px -apple-system, sans-serif' : '10px -apple-system, sans-serif';
+
+        levels.forEach(lv => {
+          const p = dr.p2 + (dr.p1 - dr.p2) * (lv / 100);
+          const y = priceToY(p);
+          ctx.beginPath();
+          ctx.moveTo(lx, y);
+          ctx.lineTo(lx + spanX, y);
+          ctx.stroke();
+          const txt = paneKey === 'htf' ? `${lv.toFixed(1)}%` : `${lv.toFixed(1)}% (${p.toFixed(2)})`;
+          ctx.fillText(txt, lx + 4, y - 3);
+        });
+
+        if (isSel) {
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#38bdf8';
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 1.5;
+          [[x1, y1], [x2, y2]].forEach(([hx, hy]) => {
+            ctx.beginPath(); ctx.arc(hx, hy, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          });
+        }
+      }
+      ctx.restore();
+    });
+
+    // Closed Trades (Arrows + Thin Dashed Line — Win: facing each other, Loss: back-to-back)
+    const curT = currentBar().t;
+    state.trades.forEach(tr => {
+      if (tr.entryTime > curT) return;
+      const isReplayFocus = state.replayTrade && state.replayTrade.id === tr.id;
+      const x1 = timeToX(tr.entryTime);
+      const y1 = priceToY(tr.entry);
+      const x2 = timeToX(tr.exitTime);
+      const y2 = priceToY(tr.exit);
+      if (Math.max(x1, x2) < -30 || Math.min(x1, x2) > plotW + 30) return;
+
+      const isWin = tr.pnl >= 0;
+      const lineCol = isReplayFocus ? '#38bdf8' : (isWin ? 'rgba(16,185,129,0.85)' : 'rgba(239,68,68,0.85)');
+
+      // Thin dashed connector
+      ctx.save();
+      ctx.strokeStyle = lineCol;
+      ctx.lineWidth = isReplayFocus ? 1.5 : 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Entry arrow direction: BUY -> up, SELL -> down
+      const entryDir = tr.side === 'BUY' ? 'up' : 'down';
+      // Exit arrow direction:
+      // Win: faces entry arrow (BUY win: entry=up below, exit=down above -> facing each other;
+      //      SELL win: entry=down above, exit=up below -> facing each other)
+      // Loss: back-to-back with entry arrow (BUY loss: entry=up above, exit=down below -> pointing away / back-to-back;
+      //       Wait! Let's check geometry carefully!)
+      // BUY Win: y2 < y1 (exit is HIGHER). Entry arrow at y1 points UP (toward exit). Exit arrow at y2 points DOWN (toward entry) => Facing each other!
+      // BUY Loss: y2 > y1 (exit is LOWER). Entry arrow at y1 points UP (away from exit). Exit arrow at y2 points DOWN (away from entry) => Back-to-back!
+      // SELL Win: y2 > y1 (exit is LOWER). Entry arrow at y1 points DOWN (toward exit). Exit arrow at y2 points UP (toward entry) => Facing each other!
+      // SELL Loss: y2 < y1 (exit is HIGHER). Entry arrow at y1 points DOWN (away from exit). Exit arrow at y2 points UP (away from entry) => Back-to-back!
+      // Notice that in ALL 4 cases, exitDir is ALWAYS the opposite of entryDir (closing direction)!
+      const exitDir = tr.side === 'BUY' ? 'down' : 'up';
+      const entryColor = tr.side === 'BUY' ? '#38bdf8' : '#f59e0b';
+      const exitColor = isWin ? '#10b981' : '#ef4444';
+
+      drawArrow(ctx, x1, y1, entryDir, entryColor);
+      drawArrow(ctx, x2, y2, exitDir, exitColor);
+    });
+
+    // Active Position OR Prep Order Lines (Synced on BOTH charts!)
+    const activeOrd = state.prepOrder || state.position;
+    if (activeOrd) {
+      const isPrep = !!state.prepOrder;
+      const drawOrderLine = (price, color, label, dashed) => {
+        const y = priceToY(price);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.4;
+        if (dashed) ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(plotW, y); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Draggable pill label on right side of plot
+        ctx.font = 'bold 10px -apple-system, sans-serif';
+        const tw = ctx.measureText(label).width;
+        const bw = tw + 14;
+        const bh = 18;
+        const bx = plotW - bw - 4;
+        const by = y - bh / 2;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(bx, by, bw, bh, 4) : ctx.rect(bx, by, bw, bh);
+        ctx.fill();
+        ctx.fillStyle = '#000000';
+        ctx.fillText(label, bx + 7, y + 3.5);
+        ctx.restore();
+      };
+
+      const entryCol = '#38bdf8';
+      drawOrderLine(activeOrd.entry, entryCol, isPrep ? 'ENTRY' : activeOrd.side, isPrep);
+      drawOrderLine(activeOrd.sl, '#ef4444', '↕ SL', false);
+      drawOrderLine(activeOrd.tp, '#10b981', '↕ TP', false);
+    }
+
+    // Current Price Dotted Line
+    const cb = currentBar();
+    const curY = priceToY(cb.c);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(0, curY); ctx.lineTo(plotW, curY); ctx.stroke();
+    ctx.restore();
+
+    ctx.restore(); // end plot clip
+
+    // RIGHT PRICE AXIS (Isolated OLED black background)
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(plotW, 0, PRICE_AXIS_W, h);
+    ctx.strokeStyle = '#1e2228';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(plotW + 0.5, 0); ctx.lineTo(plotW + 0.5, plotH); ctx.stroke();
+
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '10px -apple-system, monospace';
+    ctx.textAlign = 'left';
+    for (let p = firstPrice; p <= view.yMax; p += niceStep) {
+      const y = priceToY(p);
+      if (y < 10 || y > plotH - 6) continue;
+      ctx.fillText(p.toFixed(1), plotW + 5, y + 3);
+    }
+
+    // Current Price Badge on Price Axis
+    if (curY >= 0 && curY <= plotH) {
+      const isUp = cb.c >= cb.o;
+      ctx.fillStyle = isUp ? '#10b981' : '#ef4444';
+      ctx.fillRect(plotW + 1, curY - 9, PRICE_AXIS_W - 2, 18);
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 10px -apple-system, monospace';
+      ctx.fillText(cb.c.toFixed(2), plotW + 4, curY + 3.5);
+    }
+
+    // BOTTOM TIME AXIS (Isolated OLED black background — zero ghosting!)
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, plotH, w, TIME_AXIS_H);
+    ctx.strokeStyle = '#1e2228';
+    ctx.beginPath(); ctx.moveTo(0, plotH + 0.5); ctx.lineTo(w, plotH + 0.5); ctx.stroke();
+
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '10px -apple-system, monospace';
+    ctx.textAlign = 'center';
+    const minPxGap = 96;
+    const barGap = Math.max(1, Math.ceil(minPxGap / step));
+    const startTIdx = Math.max(0, Math.floor(visStart / barGap) * barGap);
+    for (let i = startTIdx; i <= visEnd; i += barGap) {
+      const b = bars[i];
+      if (!b) continue;
+      const x = idxToX(i);
+      if (x < 34 || x > plotW - 34) continue;
+      ctx.fillText(fmtDate(b.t, false), x, plotH + 16);
+    }
+
+    // AUTO / MAN indicator in bottom-right corner
+    ctx.fillStyle = view.autoY ? '#64748b' : '#38bdf8';
+    ctx.font = 'bold 9px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(view.autoY ? 'AUTO' : 'MAN', plotW + PRICE_AXIS_W / 2, plotH + 16);
+
+    // Toggle Auto button visibility
+    const autoBtn = document.getElementById(paneKey === 'main' ? 'main-auto-btn' : 'htf-auto-btn');
+    if (autoBtn) autoBtn.classList.toggle('hidden', view.autoY);
+  }
+
+  function renderAll() {
+    renderPane('main');
+    if (state.showHtf) renderPane('htf');
+    updateHUD();
+  }
+
+  // HUD & UI Updates
+  function updateHUD() {
+    const cb = currentBar();
+    const curP = cb.c;
+
+    // Floating PnL if position active
+    let floatPnl = 0;
+    if (state.position) {
+      const diff = state.position.side === 'BUY' ? (curP - state.position.entry) : (state.position.entry - curP);
+      floatPnl = diff * state.position.lots * 100;
+    }
+    const equity = state.balance + floatPnl;
+    const pct = ((equity - state.initBal) / state.initBal) * 100;
+
+    document.getElementById('balance-val').textContent = fmtMoney(equity);
+    const pctEl = document.getElementById('balance-pct');
+    pctEl.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`;
+    pctEl.classList.toggle('neg', pct < 0);
+
+    document.getElementById('wide-bal-pill').textContent = `${fmtMoney(equity)} ${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
+
+    // Prop metrics
+    const curDayKey = new Date(cb.t).toISOString().slice(0, 10);
+    if (!state.dayKey) { state.dayKey = curDayKey; state.dayStartBal = state.balance; }
+    if (curDayKey !== state.dayKey) { state.dayKey = curDayKey; state.dayStartBal = state.balance; }
+    const dayDd = Math.max(0, ((state.dayStartBal - equity) / state.initBal) * 100);
+    const totalDd = Math.max(0, ((state.peakBal - equity) / state.peakBal) * 100);
+    if (totalDd > state.maxDdPct) state.maxDdPct = totalDd;
+    if (equity > state.peakBal) state.peakBal = equity;
+
+    document.getElementById('prop-target').textContent = `${Math.max(0, pct).toFixed(1)}/${state.targetPct}%`;
+    document.getElementById('prop-ddd').textContent = `${dayDd.toFixed(1)}/${state.maxDailyDdPct}%`;
+    document.getElementById('prop-mdd').textContent = `${totalDd.toFixed(1)}/${state.maxTotalDdPct}%`;
+
+    // Info pills
+    const mainInfo = document.getElementById('main-info');
+    mainInfo.textContent = `XAUUSD ${state.mainTf} | 📅 ${fmtDate(cb.t, true)} (${getSession(cb.t)}) | C:${curP.toFixed(2)}`;
+    const htfInfo = document.getElementById('htf-info');
+    if (htfInfo) htfInfo.textContent = `C:${curP.toFixed(2)}`;
+
+    // Active position pill
+    const posPill = document.getElementById('pos-pill');
+    if (state.position) {
+      posPill.classList.remove('hidden');
+      const sb = document.getElementById('pos-side-badge');
+      sb.textContent = state.position.side;
+      sb.className = `pos-side-badge ${state.position.side === 'BUY' ? 'buy' : 'sell'}`;
+      document.getElementById('pos-lot-txt').textContent = `${state.position.lots.toFixed(2)}L`;
+      const curR = state.position.riskAmt > 0 ? floatPnl / state.position.riskAmt : 0;
+      const pnlEl = document.getElementById('pos-pnl-txt');
+      pnlEl.textContent = `${floatPnl >= 0 ? '+' : ''}${fmtMoney(floatPnl)} (${curR >= 0 ? '+' : ''}${curR.toFixed(2)}R)`;
+      pnlEl.style.color = floatPnl >= 0 ? '#10b981' : '#ef4444';
+    } else {
+      posPill.classList.add('hidden');
+    }
+
+    // Prep Order Bottom Bar
+    const barNormal = document.getElementById('bar-normal');
+    const barConfirm = document.getElementById('bar-confirm');
+    if (state.prepOrder) {
+      barNormal.classList.add('hidden');
+      barConfirm.classList.remove('hidden');
+      const o = state.prepOrder;
+      const slDist = Math.abs(o.entry - o.sl);
+      const tpDist = Math.abs(o.tp - o.entry);
+      const rr = slDist > 0 ? tpDist / slDist : 0;
+      document.getElementById('prep-summary').textContent =
+        `${o.side} ${o.lots.toFixed(2)}L | リスク $${o.riskAmt.toFixed(0)} | RR 1:${rr.toFixed(2)}`;
+    } else {
+      barNormal.classList.remove('hidden');
+      barConfirm.classList.add('hidden');
+    }
+
+    // Toolbar SMA dots & Candle color preview
+    const dotsEl = document.getElementById('tb-sma-dots');
+    dotsEl.innerHTML = state.smas.map(s =>
+      `<span class="sma-dot" style="background:${s.color};opacity:${s.enabled ? 1 : 0.22};"></span>`
+    ).join('');
+    document.getElementById('btn-sma').classList.toggle('active', state.smas.some(s => s.enabled));
+    document.getElementById('ci-up').style.background = state.candleColors.up;
+    document.getElementById('ci-dn').style.background = state.candleColors.dn;
+
+    // Draw mode button highlight
+    document.getElementById('btn-draw-hline').classList.toggle('active', state.drawMode === 'hline');
+    document.getElementById('btn-draw-trend').classList.toggle('active', state.drawMode === 'trend');
+    document.getElementById('btn-draw-fib').classList.toggle('active', state.drawMode === 'fib');
+    document.getElementById('btn-draw-del').classList.toggle('danger-active', !!state.selectedDrawId);
+
+    // Replay banner
+    const rb = document.getElementById('replay-banner');
+    if (state.replayTrade) {
+      rb.classList.remove('hidden');
+      const tr = state.replayTrade;
+      document.getElementById('replay-label').textContent =
+        `🔍 リプレイ: ${tr.side} ${tr.pnl >= 0 ? '+' : ''}${fmtMoney(tr.pnl)} (${tr.r >= 0 ? '+' : ''}${tr.r.toFixed(2)}R)`;
+    } else {
+      rb.classList.add('hidden');
+    }
+  }
+
+  // Step Forward / Backward Logic (accurate 3m SL/TP check)
+  function stepBars(deltaMainBars) {
+    if (state.replayTrade) exitReplay();
+    const mult = Math.max(1, Math.round(TF_MIN[state.mainTf] / 3));
+    const step3m = deltaMainBars * mult;
+
+    if (step3m > 0) {
+      const targetIdx = Math.min(state.baseBars.length - 1, state.curIdx + step3m);
+      for (let i = state.curIdx + 1; i <= targetIdx; i++) {
+        state.curIdx = i;
+        if (state.position) checkPositionHit(state.baseBars[i]);
+      }
+      if (state.prepOrder) updatePrepEntry();
+    } else if (step3m < 0) {
+      state.curIdx = Math.max(250, state.curIdx + step3m);
+      if (state.prepOrder) updatePrepEntry();
+    }
+    invalidateCache();
+    renderAll();
+    saveState();
+  }
+
+  function checkPositionHit(bar) {
+    const p = state.position;
+    if (!p) return;
+    if (p.side === 'BUY') {
+      if (bar.l <= p.sl) { closePosition(p.sl, bar.t, 'SL'); return; }
+      if (bar.h >= p.tp) { closePosition(p.tp, bar.t, 'TP'); return; }
+    } else {
+      if (bar.h >= p.sl) { closePosition(p.sl, bar.t, 'SL'); return; }
+      if (bar.l <= p.tp) { closePosition(p.tp, bar.t, 'TP'); return; }
+    }
+  }
+
+  function closePosition(exitPrice, exitTime, reason) {
+    const p = state.position;
+    if (!p) return;
+    const diff = p.side === 'BUY' ? (exitPrice - p.entry) : (p.entry - exitPrice);
+    const pnl = diff * p.lots * 100;
+    const r = p.riskAmt > 0 ? pnl / p.riskAmt : 0;
+    state.balance += pnl;
+    if (state.balance > state.peakBal) state.peakBal = state.balance;
+
+    state.trades.unshift({
+      id: p.id,
+      side: p.side,
+      entry: p.entry,
+      exit: +exitPrice.toFixed(2),
+      entryTime: p.entryTime,
+      exitTime: exitTime,
+      exitIdx: state.curIdx,
+      lots: p.lots,
+      pnl: +pnl.toFixed(2),
+      r: +r.toFixed(2),
+      reason
+    });
+    state.position = null;
+    showToast(`${reason}決済: ${pnl >= 0 ? '+' : ''}${fmtMoney(pnl)} (${r >= 0 ? '+' : ''}${r.toFixed(2)}R)`);
+    renderAll();
+    saveState();
+  }
+
+  // Order Preparation & Execution
+  function calcLots(entry, sl) {
+    const riskAmt = state.balance * (state.riskPct / 100);
+    const dist = Math.max(0.5, Math.abs(entry - sl));
+    const lots = Math.max(0.01, Math.round((riskAmt / (dist * 100)) * 100) / 100);
+    return { lots, riskAmt };
+  }
+
+  function startPrepOrder(side) {
+    if (state.position) {
+      showToast('先に保有ポジションを決済してください');
+      return;
+    }
+    const cb = currentBar();
+    const entry = cb.c;
+    // Estimate sensible SL distance from recent range
+    const agg = getAggregated('main');
+    const recent = agg.bars.slice(-20);
+    let avgR = 4.0;
+    if (recent.length > 0) {
+      avgR = recent.reduce((s, b) => s + (b.h - b.l), 0) / recent.length;
+    }
+    const slDist = Math.max(1.5, +(avgR * 1.8).toFixed(2));
+    const sl = side === 'BUY' ? +(entry - slDist).toFixed(2) : +(entry + slDist).toFixed(2);
+    const tp = side === 'BUY' ? +(entry + slDist * state.rrRatio).toFixed(2) : +(entry - slDist * state.rrRatio).toFixed(2);
+    const { lots, riskAmt } = calcLots(entry, sl);
+
+    state.prepOrder = { side, entry, sl, tp, lots, riskAmt };
+    closeOrderPopup();
+    renderAll();
+  }
+
+  function updatePrepEntry() {
+    if (!state.prepOrder) return;
+    const o = state.prepOrder;
+    const slDist = Math.abs(o.entry - o.sl);
+    const tpDist = Math.abs(o.tp - o.entry);
+    o.entry = currentBar().c;
+    o.sl = o.side === 'BUY' ? +(o.entry - slDist).toFixed(2) : +(o.entry + slDist).toFixed(2);
+    o.tp = o.side === 'BUY' ? +(o.entry + tpDist).toFixed(2) : +(o.entry - tpDist).toFixed(2);
+    const c = calcLots(o.entry, o.sl);
+    o.lots = c.lots; o.riskAmt = c.riskAmt;
+  }
+
+  function confirmOrder() {
+    if (!state.prepOrder) return;
+    const o = state.prepOrder;
+    const cb = currentBar();
+    state.position = {
+      id: 'tr_' + Date.now(),
+      side: o.side,
+      entry: cb.c,
+      entryTime: cb.t,
+      sl: o.sl,
+      tp: o.tp,
+      initSl: o.sl,
+      lots: o.lots,
+      initLots: o.lots,
+      riskAmt: o.riskAmt
+    };
+    state.prepOrder = null;
+    showToast(`${state.position.side} ${state.position.lots.toFixed(2)}L 約定 (${state.position.entry.toFixed(2)})`);
+    renderAll();
+    saveState();
+  }
+
+  // Drawing Hit-Testing & Creation
+  function distToSegment(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const l2 = dx * dx + dy * dy;
+    if (l2 === 0) return Math.hypot(px - x1, py - y1);
+    let t = ((px - x1) * dx + (py - y1) * dy) / l2;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
+  function hitTestDrawing(paneKey, x, y) {
+    const m = getPaneMetrics(paneKey);
+    const { plotW, priceToY, timeToX } = m;
+    const HIT = 18;
+
+    for (let i = state.drawings.length - 1; i >= 0; i--) {
+      const dr = state.drawings[i];
+      if (dr.type === 'hline') {
+        const dy = Math.abs(y - priceToY(dr.price));
+        if (dy <= HIT) return { draw: dr, part: 'body' };
+      } else if (dr.type === 'trend') {
+        const x1 = timeToX(dr.t1), y1 = priceToY(dr.p1);
+        const x2 = timeToX(dr.t2), y2 = priceToY(dr.p2);
+        if (Math.hypot(x - x1, y - y1) <= HIT + 4) return { draw: dr, part: 'p1' };
+        if (Math.hypot(x - x2, y - y2) <= HIT + 4) return { draw: dr, part: 'p2' };
+        if (distToSegment(x, y, x1, y1, x2, y2) <= HIT) return { draw: dr, part: 'body' };
+      } else if (dr.type === 'fib') {
+        const x1 = timeToX(dr.t1), y1 = priceToY(dr.p1);
+        const x2 = timeToX(dr.t2), y2 = priceToY(dr.p2);
+        if (Math.hypot(x - x1, y - y1) <= HIT + 4) return { draw: dr, part: 'p1' };
+        if (Math.hypot(x - x2, y - y2) <= HIT + 4) return { draw: dr, part: 'p2' };
+        const lx = Math.min(x1, x2), rx = Math.max(lx + 40, Math.max(x1, x2));
+        const levels = dr.levels || DEFAULT_FIB_LEVELS;
+        if (x >= lx - 8 && x <= rx + 8) {
+          for (const lv of levels) {
+            const ly = priceToY(dr.p2 + (dr.p1 - dr.p2) * (lv / 100));
+            if (Math.abs(y - ly) <= HIT - 2) return { draw: dr, part: 'body' };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function hitTestOrderLine(paneKey, x, y) {
+    const ord = state.prepOrder || state.position;
+    if (!ord) return null;
+    const m = getPaneMetrics(paneKey);
+    const ySL = m.priceToY(ord.sl);
+    const yTP = m.priceToY(ord.tp);
+    if (Math.abs(y - ySL) <= 18) return 'sl';
+    if (Math.abs(y - yTP) <= 18) return 'tp';
+    return null;
+  }
+
+  function createDrawingAt(paneKey, type, x, y) {
+    const m = getPaneMetrics(paneKey);
+    const price = +m.yToPrice(y).toFixed(2);
+    const tCenter = m.xToTime(x);
+    const tfMs = TF_MIN[m.agg.tf] * 60000;
+    const pSpan = (m.view.yMax - m.view.yMin) * 0.16;
+    const id = 'dr_' + Date.now() + '_' + Math.floor(Math.random() * 999);
+
+    let dr;
+    if (type === 'hline') {
+      dr = { id, type: 'hline', price, color: '#ffffff', width: 1.5, style: 'solid' };
+    } else if (type === 'trend') {
+      dr = {
+        id, type: 'trend',
+        t1: tCenter - 12 * tfMs, p1: +(price - pSpan * 0.4).toFixed(2),
+        t2: tCenter + 12 * tfMs, p2: +(price + pSpan * 0.4).toFixed(2),
+        color: '#ffffff', width: 1.5, style: 'solid'
+      };
+    } else if (type === 'fib') {
+      dr = {
+        id, type: 'fib',
+        t1: tCenter - 14 * tfMs, p1: +(price + pSpan * 0.55).toFixed(2),
+        t2: tCenter + 14 * tfMs, p2: +(price - pSpan * 0.55).toFixed(2),
+        color: '#ffffff', width: 1.2, style: 'dotted',
+        fillBg: false,
+        levels: [...DEFAULT_FIB_LEVELS]
+      };
+    }
+    state.drawings.push(dr);
+    state.selectedDrawId = dr.id; // Selected immediately so user can freely drag!
+    state.drawMode = null;
+    renderAll();
+    saveState();
+  }
+
+  // Unified Pointer Interactions for BOTH Main & HTF Charts
+  function attachChartInteractions(paneKey) {
+    const canvas = document.getElementById(paneKey === 'main' ? 'main-canvas' : 'htf-canvas');
+    let drag = null;
+    let lastTapTime = 0;
+    let lastTapDrawId = null;
+    let lastTapZone = null;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      canvas.setPointerCapture(e.pointerId);
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const m = getPaneMetrics(paneKey);
+
+      // If in draw creation mode and inside plot
+      if (state.drawMode && x < m.plotW && y < m.plotH) {
+        createDrawingAt(paneKey, state.drawMode, x, y);
+        return;
+      }
+
+      // Price Axis drag (vertical zoom)
+      if (x >= m.plotW && y < m.plotH) {
+        drag = {
+          kind: 'yaxis', startX: x, startY: y, moved: false,
+          origMin: m.view.yMin, origMax: m.view.yMax
+        };
+        return;
+      }
+
+      // Time Axis drag (horizontal zoom: LEFT drag = zoom in, RIGHT drag = zoom out)
+      if (y >= m.plotH && x < m.plotW) {
+        drag = {
+          kind: 'xaxis', startX: x, startY: y, moved: false,
+          origW: m.view.barWidth
+        };
+        return;
+      }
+
+      // Order SL/TP line drag
+      const ordHit = hitTestOrderLine(paneKey, x, y);
+      if (ordHit) {
+        drag = { kind: 'order', field: ordHit, startX: x, startY: y, moved: false };
+        return;
+      }
+
+      // Drawing hit test
+      const dHit = hitTestDrawing(paneKey, x, y);
+      if (dHit) {
+        const wasSelected = state.selectedDrawId === dHit.draw.id;
+        // Dragging allowed if already selected (or we select & allow drag immediately)
+        drag = {
+          kind: 'draw',
+          draw: dHit.draw,
+          part: dHit.part,
+          wasSelected,
+          startX: x, startY: y,
+          moved: false,
+          orig: JSON.parse(JSON.stringify(dHit.draw)),
+          startPrice: m.yToPrice(y),
+          startTime: m.xToTime(x)
+        };
+        return;
+      }
+
+      // Default: Chart pan (horizontal + vertical when manual)
+      drag = {
+        kind: 'pan',
+        startX: x, startY: y,
+        moved: false,
+        origRight: m.view.rightOffset,
+        origMin: m.view.yMin,
+        origMax: m.view.yMax,
+        origAutoY: m.view.autoY
+      };
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const dx = x - drag.startX;
+      const dy = y - drag.startY;
+      if (Math.hypot(dx, dy) > 4) drag.moved = true;
+
+      const m = getPaneMetrics(paneKey);
+      const view = m.view;
+
+      if (drag.kind === 'yaxis') {
+        view.autoY = false;
+        const factor = Math.exp(dy * 0.006);
+        const mid = (drag.origMin + drag.origMax) / 2;
+        const half = Math.max(0.5, ((drag.origMax - drag.origMin) / 2) * factor);
+        view.yMin = mid - half;
+        view.yMax = mid + half;
+        renderPane(paneKey);
+      } else if (drag.kind === 'xaxis') {
+        // Left drag (dx < 0) => zoom IN (larger barWidth), Right drag (dx > 0) => zoom OUT (smaller barWidth)
+        const factor = Math.exp(-dx * 0.008);
+        view.barWidth = Math.max(1.5, Math.min(36, drag.origW * factor));
+        renderPane(paneKey);
+      } else if (drag.kind === 'order') {
+        const ord = state.prepOrder || state.position;
+        if (!ord) return;
+        const newP = +m.yToPrice(y).toFixed(2);
+        if (drag.field === 'sl') {
+          if (ord.side === 'BUY' && newP < ord.entry - 0.3) ord.sl = newP;
+          if (ord.side === 'SELL' && newP > ord.entry + 0.3) ord.sl = newP;
+          if (state.prepOrder) {
+            const c = calcLots(ord.entry, ord.sl);
+            ord.lots = c.lots; ord.riskAmt = c.riskAmt;
+            if (state.rrSync) {
+              const dist = Math.abs(ord.entry - ord.sl);
+              ord.tp = ord.side === 'BUY' ? +(ord.entry + dist * state.rrRatio).toFixed(2) : +(ord.entry - dist * state.rrRatio).toFixed(2);
+            }
+          }
+        } else if (drag.field === 'tp') {
+          if (ord.side === 'BUY' && newP > ord.entry + 0.3) ord.tp = newP;
+          if (ord.side === 'SELL' && newP < ord.entry - 0.3) ord.tp = newP;
+        }
+        renderAll();
+      } else if (drag.kind === 'draw' && drag.moved) {
+        // Move only when selected (or auto-select on drag)
+        if (!drag.wasSelected) {
+          state.selectedDrawId = drag.draw.id;
+          drag.wasSelected = true;
+        }
+        const dr = drag.draw;
+        const dp = m.yToPrice(y) - drag.startPrice;
+        const dt = m.xToTime(x) - drag.startTime;
+        if (dr.type === 'hline') {
+          dr.price = +(drag.orig.price + dp).toFixed(2);
+        } else {
+          if (drag.part === 'p1') {
+            dr.p1 = +(drag.orig.p1 + dp).toFixed(2);
+            dr.t1 = drag.orig.t1 + dt;
+          } else if (drag.part === 'p2') {
+            dr.p2 = +(drag.orig.p2 + dp).toFixed(2);
+            dr.t2 = drag.orig.t2 + dt;
+          } else {
+            dr.p1 = +(drag.orig.p1 + dp).toFixed(2);
+            dr.p2 = +(drag.orig.p2 + dp).toFixed(2);
+            dr.t1 = drag.orig.t1 + dt;
+            dr.t2 = drag.orig.t2 + dt;
+          }
+        }
+        renderAll();
+      } else if (drag.kind === 'pan' && drag.moved) {
+        const deltaBars = dx / m.step;
+        // Allow moving current price all the way to ~88% left (large rightOffset)
+        const maxRight = Math.floor((m.plotW * 0.88) / m.step);
+        const minRight = -(m.bars.length - 10);
+        view.rightOffset = Math.max(minRight, Math.min(maxRight, drag.origRight - deltaBars));
+
+        // Vertical pan if moved vertically significantly
+        if (!drag.origAutoY || Math.abs(dy) > 16) {
+          view.autoY = false;
+          const pPerPx = (drag.origMax - drag.origMin) / m.plotH;
+          view.yMin = drag.origMin + dy * pPerPx;
+          view.yMax = drag.origMax + dy * pPerPx;
+        }
+        renderPane(paneKey);
+      }
+    });
+
+    const endDrag = (e) => {
+      if (!drag) return;
+      const finished = drag;
+      drag = null;
+
+      if (finished.moved) {
+        if (finished.kind === 'draw' || finished.kind === 'order') saveState();
+        return;
+      }
+
+      // Single-tap / Double-tap handling (Pointer Events unified -> no double firing!)
+      const now = Date.now();
+      const dt = now - lastTapTime;
+
+      if (finished.kind === 'draw') {
+        const drId = finished.draw.id;
+        if (dt < 330 && lastTapDrawId === drId) {
+          // DOUBLE TAP -> Open drawing detail modal!
+          lastTapTime = 0;
+          lastTapDrawId = null;
+          state.selectedDrawId = drId;
+          openDrawModal(drId);
+          renderAll();
+        } else {
+          // SINGLE TAP -> Toggle select / deselect!
+          lastTapTime = now;
+          lastTapDrawId = drId;
+          lastTapZone = 'draw';
+          state.selectedDrawId = finished.wasSelected ? null : drId;
+          renderAll();
+        }
+      } else if (finished.kind === 'xaxis') {
+        if (dt < 330 && lastTapZone === 'xaxis') {
+          state.views[paneKey].barWidth = paneKey === 'main' ? 3.0 : 2.5;
+          state.views[paneKey].rightOffset = paneKey === 'main' ? 18 : 12;
+          renderPane(paneKey);
+          lastTapTime = 0;
+        } else {
+          lastTapTime = now; lastTapZone = 'xaxis'; lastTapDrawId = null;
+        }
+      } else if (finished.kind === 'yaxis') {
+        if (dt < 330 && lastTapZone === 'yaxis') {
+          state.views[paneKey].autoY = true;
+          renderPane(paneKey);
+          lastTapTime = 0;
+        } else {
+          lastTapTime = now; lastTapZone = 'yaxis'; lastTapDrawId = null;
+        }
+      } else if (finished.kind === 'pan') {
+        // Tap blank area -> deselect drawing
+        if (state.selectedDrawId) {
+          state.selectedDrawId = null;
+          renderAll();
+        }
+        lastTapTime = now; lastTapZone = 'pan'; lastTapDrawId = null;
+      }
+    };
+
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+  }
+
+  // Split Divider Dragging
+  function setupSplitDivider() {
+    const div = document.getElementById('split-divider');
+    const stack = document.getElementById('charts-stack');
+    const htfBox = document.getElementById('htf-box');
+    let dragging = false;
+
+    div.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      div.setPointerCapture(e.pointerId);
+      dragging = true;
+    });
+    div.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      e.preventDefault();
+      const rect = stack.getBoundingClientRect();
+      const ratio = (e.clientY - rect.top) / Math.max(100, rect.height);
+      state.htfRatio = Math.max(0.22, Math.min(0.72, ratio));
+      htfBox.style.flex = `0 0 ${(state.htfRatio * 100).toFixed(1)}%`;
+      renderAll();
+    });
+    const stop = () => { if (dragging) { dragging = false; saveState(); } };
+    div.addEventListener('pointerup', stop);
+    div.addEventListener('pointercancel', stop);
+  }
+
+  // Long-Press Repeat Helper (Single tap = 1 step, Hold = continuous step)
+  function bindLongPressStep(btnId, delta) {
+    const btn = document.getElementById(btnId);
+    let holdTimeout = null;
+    let repeatInterval = null;
+    let active = false;
+
+    const stop = () => {
+      if (!active) return;
+      active = false;
+      btn.classList.remove('pressing');
+      clearTimeout(holdTimeout);
+      clearInterval(repeatInterval);
+    };
+
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (state.playing) toggleAutoPlay(false);
+      btn.setPointerCapture(e.pointerId);
+      active = true;
+      btn.classList.add('pressing');
+      stepBars(delta); // Immediate 1-bar step on press
+      holdTimeout = setTimeout(() => {
+        repeatInterval = setInterval(() => {
+          if (active) stepBars(delta);
+        }, 75);
+      }, 300);
+    });
+    btn.addEventListener('pointerup', stop);
+    btn.addEventListener('pointercancel', stop);
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  // Auto Play
+  function toggleAutoPlay(forceVal) {
+    const next = typeof forceVal === 'boolean' ? forceVal : !state.playing;
+    state.playing = next;
+    clearInterval(state.playTimer);
+    const btn = document.getElementById('btn-auto-play');
+    if (state.playing) {
+      btn.textContent = '⏸ 停止';
+      btn.classList.add('pressing');
+      const ms = Math.max(60, Math.round(520 / SPEEDS[state.speedIdx]));
+      state.playTimer = setInterval(() => stepBars(1), ms);
+    } else {
+      btn.textContent = '▶ 自動';
+      btn.classList.remove('pressing');
+    }
+  }
+
+  // Order Popup Control (Backdrop blocks touch bleed!)
+  function openOrderPopup() {
+    document.getElementById('inp-risk').value = state.riskPct;
+    document.getElementById('inp-rr').value = String(state.rrRatio);
+    document.getElementById('rr-check-box').classList.toggle('checked', state.rrSync);
+    document.getElementById('order-backdrop').classList.remove('hidden');
+    document.getElementById('order-popup').classList.remove('hidden');
+  }
+  function closeOrderPopup() {
+    document.getElementById('order-backdrop').classList.add('hidden');
+    document.getElementById('order-popup').classList.add('hidden');
+  }
+
+  // Modals: SMA, Candle, Drawing, Date
+  function openSmaModal() {
+    const list = document.getElementById('sma-list');
+    list.innerHTML = '';
+    state.smas.forEach((s, idx) => {
+      const row = document.createElement('div');
+      row.className = 'sma-cfg-row';
+      row.innerHTML = `
+        <button class="opt-pill ${s.enabled ? 'active' : ''}" data-i="${idx}" data-act="toggle" style="padding:4px 0;text-align:center;">${s.enabled ? 'ON' : 'OFF'}</button>
+        <input type="number" class="form-input" value="${s.period}" min="2" max="500" data-i="${idx}" data-act="period" style="padding:5px 6px;text-align:center;">
+        <select class="form-input" data-i="${idx}" data-act="width" style="padding:5px 4px;text-align:center;">
+          <option value="1" ${s.width === 1 ? 'selected' : ''}>細</option>
+          <option value="1.5" ${s.width === 1.5 ? 'selected' : ''}>中</option>
+          <option value="2.5" ${s.width === 2.5 ? 'selected' : ''}>太</option>
+        </select>
+        <input type="color" class="color-input" value="${s.color}" data-i="${idx}" data-act="color">
+        <span style="font-size:11px;color:var(--muted);">SMA${s.period}</span>
+      `;
+      list.appendChild(row);
+    });
+    list.querySelectorAll('[data-act="toggle"]').forEach(b => {
+      b.addEventListener('click', () => {
+        const i = +b.dataset.i;
+        state.smas[i].enabled = !state.smas[i].enabled;
+        openSmaModal(); renderAll(); saveState();
+      });
+    });
+    list.querySelectorAll('[data-act="period"]').forEach(inp => {
+      inp.addEventListener('change', () => {
+        const i = +inp.dataset.i;
+        state.smas[i].period = Math.max(2, Math.min(500, parseInt(inp.value, 10) || 20));
+        invalidateCache(); openSmaModal(); renderAll(); saveState();
+      });
+    });
+    list.querySelectorAll('[data-act="width"]').forEach(sel => {
+      sel.addEventListener('change', () => {
+        const i = +sel.dataset.i;
+        state.smas[i].width = parseFloat(sel.value) || 1.5;
+        renderAll(); saveState();
+      });
+    });
+    list.querySelectorAll('[data-act="color"]').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const i = +inp.dataset.i;
+        state.smas[i].color = inp.value;
+        renderAll(); saveState();
+      });
+    });
+    document.getElementById('modal-sma').classList.remove('hidden');
+  }
+
+  function openCandleModal() {
+    const pBox = document.getElementById('candle-presets');
+    pBox.innerHTML = '';
+    CANDLE_PRESETS.forEach(pr => {
+      const b = document.createElement('button');
+      b.className = 'opt-pill';
+      b.textContent = pr.name;
+      b.addEventListener('click', () => {
+        state.candleColors = { up: pr.up, upW: pr.upW, dn: pr.dn, dnW: pr.dnW };
+        syncCandleInputs(); renderAll(); saveState();
+      });
+      pBox.appendChild(b);
+    });
+    syncCandleInputs();
+    document.getElementById('modal-candle').classList.remove('hidden');
+  }
+
+  function syncCandleInputs() {
+    document.getElementById('col-up-body').value = state.candleColors.up;
+    document.getElementById('col-up-wick').value = state.candleColors.upW;
+    document.getElementById('col-dn-body').value = state.candleColors.dn;
+    document.getElementById('col-dn-wick').value = state.candleColors.dnW;
+  }
+
+  function openDrawModal(id) {
+    const dr = state.drawings.find(d => d.id === id);
+    if (!dr) return;
+    state.editingDrawId = id;
+    const titles = { hline: '水平線 設定', trend: '斜め線 設定', fib: 'フィボナッチ 設定' };
+    document.getElementById('draw-modal-title').textContent = titles[dr.type] || '描画設定';
+
+    const swBox = document.getElementById('draw-swatches');
+    swBox.innerHTML = '';
+    DRAW_COLORS.forEach(col => {
+      const s = document.createElement('button');
+      s.className = 'swatch' + (dr.color === col ? ' selected' : '');
+      s.style.background = col;
+      s.addEventListener('click', () => {
+        dr.color = col; openDrawModal(id); renderAll(); saveState();
+      });
+      swBox.appendChild(s);
+    });
+
+    document.querySelectorAll('#draw-width-pills .opt-pill').forEach(b => {
+      b.classList.toggle('active', parseFloat(b.dataset.w) === (dr.width || 1.5));
+    });
+    document.querySelectorAll('#draw-style-pills .opt-pill').forEach(b => {
+      b.classList.toggle('active', b.dataset.s === (dr.style || 'solid'));
+    });
+
+    const fibSec = document.getElementById('draw-fib-section');
+    if (dr.type === 'fib') {
+      fibSec.classList.remove('hidden');
+      const fillBtn = document.getElementById('btn-fib-fill');
+      fillBtn.textContent = dr.fillBg ? 'ON' : 'OFF';
+      fillBtn.classList.toggle('active', !!dr.fillBg);
+
+      const lvList = document.getElementById('fib-levels-list');
+      lvList.innerHTML = '';
+      (dr.levels || DEFAULT_FIB_LEVELS).forEach((lv, li) => {
+        const row = document.createElement('div');
+        row.className = 'fib-lvl-row';
+        row.innerHTML = `
+          <input type="number" step="0.1" class="form-input" value="${lv}" style="flex:1;padding:5px 8px;">
+          <span style="font-size:11px;color:var(--muted);">%</span>
+          <button class="opt-pill" style="color:#fca5a5;">削除</button>
+        `;
+        row.querySelector('input').addEventListener('change', (e) => {
+          const val = parseFloat(e.target.value);
+          if (!isNaN(val)) { dr.levels[li] = val; renderAll(); saveState(); }
+        });
+        row.querySelector('button').addEventListener('click', () => {
+          if (dr.levels.length > 2) {
+            dr.levels.splice(li, 1);
+            openDrawModal(id); renderAll(); saveState();
+          }
+        });
+        lvList.appendChild(row);
+      });
+    } else {
+      fibSec.classList.add('hidden');
+    }
+
+    document.getElementById('modal-draw').classList.remove('hidden');
+  }
+
+  // Stats & History Rendering
+  function renderStats() {
+    const trs = state.trades;
+    const n = trs.length;
+    const wins = trs.filter(t => t.pnl > 0);
+    const losses = trs.filter(t => t.pnl < 0);
+    const winRate = n ? (wins.length / n) * 100 : 0;
+    const totalPnl = trs.reduce((s, t) => s + t.pnl, 0);
+    const grossWin = wins.reduce((s, t) => s + t.pnl, 0);
+    const grossLoss = Math.abs(losses.reduce((s, t) => s + t.pnl, 0));
+    const pf = grossLoss > 0 ? grossWin / grossLoss : (grossWin > 0 ? 9.99 : 0);
+    const avgR = n ? trs.reduce((s, t) => s + t.r, 0) / n : 0;
+
+    document.getElementById('st-count').textContent = n;
+    document.getElementById('st-winrate').textContent = `${winRate.toFixed(1)}%`;
+    const pnlEl = document.getElementById('st-pnl');
+    pnlEl.textContent = `${totalPnl >= 0 ? '+' : ''}${fmtMoney(totalPnl)}`;
+    pnlEl.className = `stat-val ${totalPnl >= 0 ? 'pos' : 'neg'}`;
+    document.getElementById('st-pf').textContent = pf.toFixed(2);
+    const rEl = document.getElementById('st-avgr');
+    rEl.textContent = `${avgR >= 0 ? '+' : ''}${avgR.toFixed(2)}R`;
+    rEl.className = `stat-val ${avgR >= 0 ? 'pos' : 'neg'}`;
+    document.getElementById('st-maxdd').textContent = `${state.maxDdPct.toFixed(2)}%`;
+
+    // Equity Curve Canvas
+    const cv = document.getElementById('equity-canvas');
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(200, rect.width), h = 180;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = w * dpr; cv.height = h * dpr;
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, w, h);
+
+    const pts = [state.initBal];
+    let run = state.initBal;
+    [...trs].reverse().forEach(t => { run += t.pnl; pts.push(run); });
+
+    const lo = Math.min(...pts) * 0.998;
+    const hi = Math.max(...pts) * 1.002;
+    const pad = 16;
+    const mapX = (i) => pad + (i / Math.max(1, pts.length - 1)) * (w - pad * 2);
+    const mapY = (v) => h - pad - ((v - lo) / Math.max(1, hi - lo)) * (h - pad * 2);
+
+    // Baseline
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.setLineDash([4, 4]);
+    const by = mapY(state.initBal);
+    ctx.beginPath(); ctx.moveTo(pad, by); ctx.lineTo(w - pad, by); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = run >= state.initBal ? '#10b981' : '#ef4444';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    pts.forEach((v, i) => {
+      const x = mapX(i), y = mapY(v);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  function renderHistory() {
+    const list = document.getElementById('history-list');
+    const filtered = state.trades.filter(t =>
+      state.historyFilter === 'all' ? true :
+      state.historyFilter === 'win' ? t.pnl >= 0 : t.pnl < 0
+    );
+    if (filtered.length === 0) {
+      list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:32px;font-size:12px;">トレード履歴がありません</div>';
+      return;
+    }
+    list.innerHTML = '';
+    filtered.forEach(tr => {
+      const el = document.createElement('div');
+      el.className = 'trade-item';
+      const isWin = tr.pnl >= 0;
+      el.innerHTML = `
+        <div class="trade-meta">
+          <strong><span class="pos-side-badge ${tr.side === 'BUY' ? 'buy' : 'sell'}">${tr.side}</span> ${tr.lots.toFixed(2)}L (${tr.reason})</strong>
+          <span>${fmtDate(tr.entryTime, true)} → ${fmtDate(tr.exitTime, false)}</span>
+          <span>Entry ${tr.entry.toFixed(2)} → Exit ${tr.exit.toFixed(2)}</span>
+        </div>
+        <div class="trade-right">
+          <strong style="font-size:13px;color:${isWin ? '#10b981' : '#ef4444'};">${isWin ? '+' : ''}${fmtMoney(tr.pnl)} (${tr.r >= 0 ? '+' : ''}${tr.r.toFixed(2)}R)</strong>
+          <button class="replay-btn">リプレイ</button>
+        </div>
+      `;
+      el.querySelector('.replay-btn').addEventListener('click', () => startReplay(tr));
+      list.appendChild(el);
+    });
+  }
+
+  function startReplay(tr) {
+    if (state.playing) toggleAutoPlay(false);
+    if (state.savedCurIdx == null) state.savedCurIdx = state.curIdx;
+    state.replayTrade = tr;
+    // Jump slightly past exit bar so both arrows & dashed connector are clearly centered
+    let targetIdx = tr.exitIdx != null ? tr.exitIdx : state.baseBars.findIndex(b => b.t >= tr.exitTime);
+    if (targetIdx < 0) targetIdx = state.curIdx;
+    state.curIdx = Math.min(state.baseBars.length - 1, targetIdx + 15);
+    invalidateCache();
+    state.views.main.autoY = true;
+    state.views.main.rightOffset = 18;
+    state.views.htf.autoY = true;
+    switchTab('chart');
+    renderAll();
+  }
+
+  function exitReplay() {
+    state.replayTrade = null;
+    if (state.savedCurIdx != null) {
+      state.curIdx = state.savedCurIdx;
+      state.savedCurIdx = null;
+    }
+    invalidateCache();
+    renderAll();
+  }
+
+  // Date Jump & Reset
+  function applyDateJump(dateStr, timeStr, resetStats) {
+    if (state.playing) toggleAutoPlay(false);
+    if (state.replayTrade) state.replayTrade = null;
+    if (state.isCsvData) {
+      const targetTs = new Date(`${dateStr}T${timeStr || '08:00'}:00Z`).getTime();
+      let idx = state.baseBars.findIndex(b => b.t >= targetTs);
+      if (idx < 0) idx = Math.min(state.baseBars.length - 1, 300);
+      state.curIdx = Math.max(200, idx);
+    } else {
+      generateSynthetic3m(dateStr, timeStr);
+    }
+    document.getElementById('set-start-date').value = dateStr;
+    document.getElementById('set-start-time').value = timeStr || '08:00';
+    document.getElementById('q-start-date').value = dateStr;
+    document.getElementById('q-start-time').value = timeStr || '08:00';
+
+    if (resetStats) {
+      state.balance = state.initBal;
+      state.peakBal = state.initBal;
+      state.dayStartBal = state.initBal;
+      state.dayKey = '';
+      state.maxDdPct = 0;
+      state.trades = [];
+      state.position = null;
+      state.prepOrder = null;
+      state.drawings = [];
+      state.selectedDrawId = null;
+    }
+    state.views.main.autoY = true;
+    state.views.main.rightOffset = 18;
+    state.views.htf.autoY = true;
+    invalidateCache();
+    document.getElementById('modal-date').classList.add('hidden');
+    switchTab('chart');
+    renderAll();
+    saveState();
+    showToast(`${dateStr} ${timeStr || '08:00'} から開始しました`);
+  }
+
+  function jumpRandomDate() {
+    const start = Date.UTC(2016, 0, 10);
+    const end = Date.UTC(2026, 10, 20);
+    const rnd = new Date(start + Math.random() * (end - start));
+    const ds = rnd.toISOString().slice(0, 10);
+    const hh = String(Math.floor(Math.random() * 14) + 7).padStart(2, '0');
+    applyDateJump(ds, `${hh}:00`, true);
+  }
+
+  // CSV Import (MT5 format support)
+  function handleCsvImport(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const lines = String(reader.result).split(/\r?\n/);
+        const parsed = [];
+        for (const raw of lines) {
+          const line = raw.trim();
+          if (!line) continue;
+          const cols = line.split(/[,\t;]+/);
+          if (cols.length < 5) continue;
+          let ts, o, h, l, c;
+          // MT5 split date + time format: 2024.01.02,00:00,2063.1,2064.0,2062.5,2063.8
+          if (cols.length >= 6 && /^\d{4}[.\-/]\d{2}[.\-/]\d{2}$/.test(cols[0]) && /^\d{2}:\d{2}/.test(cols[1])) {
+            ts = Date.parse(cols[0].replace(/\./g, '-') + 'T' + cols[1] + 'Z');
+            o = parseFloat(cols[2]); h = parseFloat(cols[3]); l = parseFloat(cols[4]); c = parseFloat(cols[5]);
+          } else {
+            ts = Date.parse(cols[0].replace(/\./g, '-').replace(' ', 'T') + (cols[0].includes('Z') ? '' : 'Z'));
+            o = parseFloat(cols[1]); h = parseFloat(cols[2]); l = parseFloat(cols[3]); c = parseFloat(cols[4]);
+          }
+          if (!isNaN(ts) && !isNaN(o) && !isNaN(h) && !isNaN(l) && !isNaN(c)) {
+            parsed.push({ t: ts, o, h, l, c });
+          }
+        }
+        if (parsed.length < 100) {
+          showToast('有効な足データが不足しています');
+          return;
+        }
+        parsed.sort((a, b) => a.t - b.t);
+        state.baseBars = parsed;
+        state.isCsvData = true;
+        state.curIdx = Math.min(parsed.length - 1, 300);
+        document.getElementById('data-range-lbl').textContent = `CSV: ${parsed.length}本読込済`;
+        invalidateCache();
+        switchTab('chart');
+        renderAll();
+        showToast(`CSV読込完了 (${parsed.length}本)`);
+      } catch (err) {
+        showToast('CSVの読込に失敗しました');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // Tab Switching
+  function switchTab(tabName) {
+    document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+    ['chart', 'stats', 'history', 'settings'].forEach(t => {
+      document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+    });
+    if (tabName === 'stats') renderStats();
+    if (tabName === 'history') renderHistory();
+    if (tabName === 'chart') requestAnimationFrame(() => renderAll());
+  }
+
+  // Optional Passcode Lock Screen
+  function initPasscodeLock() {
+    const saved = localStorage.getItem(PASSCODE_KEY);
+    updatePasscodeStatusUI();
+    if (!saved) return;
+
+    const screen = document.getElementById('lock-screen');
+    const dots = document.querySelectorAll('#lock-dots .lock-dot');
+    const pad = document.getElementById('keypad');
+    const msg = document.getElementById('lock-msg');
+    screen.classList.remove('hidden');
+
+    let entered = '';
+    const keys = ['1','2','3','4','5','6','7','8','9','','0','⌫'];
+    pad.innerHTML = '';
+    keys.forEach(k => {
+      if (!k) { pad.appendChild(document.createElement('div')); return; }
+      const b = document.createElement('button');
+      b.className = 'key-btn';
+      b.textContent = k;
+      b.addEventListener('click', () => {
+        if (k === '⌫') {
+          entered = entered.slice(0, -1);
+        } else if (entered.length < 4) {
+          entered += k;
+        }
+        dots.forEach((d, i) => d.classList.toggle('filled', i < entered.length));
+        if (entered.length === 4) {
+          if (entered === saved) {
+            screen.classList.add('hidden');
+          } else {
+            msg.textContent = 'パスコードが違います';
+            msg.style.color = '#ef4444';
+            entered = '';
+            setTimeout(() => dots.forEach(d => d.classList.remove('filled')), 220);
+          }
+        }
+      });
+      pad.appendChild(b);
+    });
+  }
+
+  function updatePasscodeStatusUI() {
+    const has = !!localStorage.getItem(PASSCODE_KEY);
+    const el = document.getElementById('passcode-status');
+    if (el) {
+      el.textContent = has ? 'ON (保護中)' : 'OFF';
+      el.style.color = has ? '#10b981' : '#7d8590';
+    }
+  }
+
+  // Bind All UI Events
+  function bindEvents() {
+    // Tabs
+    document.querySelectorAll('.nav-tab').forEach(b => {
+      b.addEventListener('click', () => switchTab(b.dataset.tab));
+    });
+
+    // Timeframes
+    document.querySelectorAll('.tb-btn[data-tf]').forEach(b => {
+      b.addEventListener('click', () => {
+        state.mainTf = b.dataset.tf;
+        document.querySelectorAll('.tb-btn[data-tf]').forEach(x => x.classList.toggle('active', x.dataset.tf === state.mainTf));
+        // Auto-adjust HTF to a higher timeframe if equal/lower
+        if (TF_MIN[state.htfTf] <= TF_MIN[state.mainTf]) {
+          state.htfTf = state.mainTf === '3m' ? '15m' : state.mainTf === '15m' ? '1H' : state.mainTf === '1H' ? '4H' : 'D1';
+          document.getElementById('htf-tf-select').value = state.htfTf;
+        }
+        invalidateCache();
+        state.views.main.autoY = true;
+        renderAll();
+        saveState();
+      });
+    });
+
+    // HTF split toggle
+    const setHtfVisible = (show) => {
+      state.showHtf = show;
+      document.getElementById('btn-htf').classList.toggle('active', show);
+      document.getElementById('htf-box').classList.toggle('hidden', !show);
+      document.getElementById('split-divider').classList.toggle('hidden', !show);
+      if (show) {
+        document.getElementById('htf-box').style.flex = `0 0 ${(state.htfRatio * 100).toFixed(1)}%`;
+      }
+      requestAnimationFrame(() => renderAll());
+      saveState();
+    };
+    document.getElementById('btn-htf').addEventListener('click', () => setHtfVisible(!state.showHtf));
+    document.getElementById('htf-close-btn').addEventListener('click', () => setHtfVisible(false));
+    document.getElementById('htf-tf-select').addEventListener('change', (e) => {
+      state.htfTf = e.target.value;
+      invalidateCache();
+      state.views.htf.autoY = true;
+      renderAll();
+      saveState();
+    });
+
+    // Wide Mode toggle
+    document.getElementById('btn-wide').addEventListener('click', () => {
+      state.wideMode = !state.wideMode;
+      document.getElementById('app').classList.toggle('wide-mode', state.wideMode);
+      document.getElementById('btn-wide').classList.toggle('active', state.wideMode);
+      requestAnimationFrame(() => renderAll());
+    });
+
+    // Indicators & Colors
+    document.getElementById('btn-sma').addEventListener('click', openSmaModal);
+    document.getElementById('set-open-sma').addEventListener('click', openSmaModal);
+    document.getElementById('btn-candle').addEventListener('click', openCandleModal);
+    document.getElementById('set-open-candle').addEventListener('click', openCandleModal);
+
+    ['col-up-body', 'col-up-wick', 'col-dn-body', 'col-dn-wick'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        state.candleColors = {
+          up: document.getElementById('col-up-body').value,
+          upW: document.getElementById('col-up-wick').value,
+          dn: document.getElementById('col-dn-body').value,
+          dnW: document.getElementById('col-dn-wick').value
+        };
+        renderAll(); saveState();
+      });
+    });
+
+    // Drawing tool buttons
+    const toggleDrawMode = (mode) => {
+      state.drawMode = state.drawMode === mode ? null : mode;
+      if (state.drawMode) showToast('チャートをタップして配置');
+      updateHUD();
+    };
+    document.getElementById('btn-draw-hline').addEventListener('click', () => toggleDrawMode('hline'));
+    document.getElementById('btn-draw-trend').addEventListener('click', () => toggleDrawMode('trend'));
+    document.getElementById('btn-draw-fib').addEventListener('click', () => toggleDrawMode('fib'));
+    document.getElementById('btn-draw-del').addEventListener('click', () => {
+      if (state.selectedDrawId) {
+        state.drawings = state.drawings.filter(d => d.id !== state.selectedDrawId);
+        state.selectedDrawId = null;
+        renderAll(); saveState();
+      } else if (state.drawings.length > 0) {
+        state.drawings.pop();
+        renderAll(); saveState();
+        showToast('直前の描画を削除しました');
+      }
+    });
+
+    // Drawing detail modal actions
+    document.querySelectorAll('#draw-width-pills .opt-pill').forEach(b => {
+      b.addEventListener('click', () => {
+        const dr = state.drawings.find(d => d.id === state.editingDrawId);
+        if (!dr) return;
+        dr.width = parseFloat(b.dataset.w);
+        openDrawModal(dr.id); renderAll(); saveState();
+      });
+    });
+    document.querySelectorAll('#draw-style-pills .opt-pill').forEach(b => {
+      b.addEventListener('click', () => {
+        const dr = state.drawings.find(d => d.id === state.editingDrawId);
+        if (!dr) return;
+        dr.style = b.dataset.s;
+        openDrawModal(dr.id); renderAll(); saveState();
+      });
+    });
+    document.getElementById('btn-fib-fill').addEventListener('click', () => {
+      const dr = state.drawings.find(d => d.id === state.editingDrawId);
+      if (!dr) return;
+      dr.fillBg = !dr.fillBg;
+      openDrawModal(dr.id); renderAll(); saveState();
+    });
+    document.getElementById('btn-fib-flip').addEventListener('click', () => {
+      const dr = state.drawings.find(d => d.id === state.editingDrawId);
+      if (!dr) return;
+      const tmp = dr.p1; dr.p1 = dr.p2; dr.p2 = tmp;
+      renderAll(); saveState();
+    });
+    document.getElementById('btn-fib-add').addEventListener('click', () => {
+      const dr = state.drawings.find(d => d.id === state.editingDrawId);
+      if (!dr) return;
+      dr.levels.push(78.6);
+      openDrawModal(dr.id); renderAll(); saveState();
+    });
+    document.getElementById('btn-draw-delete-one').addEventListener('click', () => {
+      state.drawings = state.drawings.filter(d => d.id !== state.editingDrawId);
+      state.selectedDrawId = null;
+      state.editingDrawId = null;
+      document.getElementById('modal-draw').classList.add('hidden');
+      renderAll(); saveState();
+    });
+
+    // Auto Y Reset Buttons
+    document.getElementById('main-auto-btn').addEventListener('click', () => {
+      state.views.main.autoY = true; renderPane('main');
+    });
+    document.getElementById('htf-auto-btn').addEventListener('click', () => {
+      state.views.htf.autoY = true; renderPane('htf');
+    });
+
+    // Step buttons (Long press + single tap)
+    bindLongPressStep('btn-step-back', -1);
+    bindLongPressStep('btn-step-fwd', 1);
+
+    // Auto play & Speed
+    document.getElementById('btn-auto-play').addEventListener('click', () => toggleAutoPlay());
+    document.getElementById('btn-speed').addEventListener('click', () => {
+      state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
+      document.getElementById('btn-speed').textContent = `${SPEEDS[state.speedIdx]}x`;
+      if (state.playing) toggleAutoPlay(true);
+    });
+
+    // Order Popup & Backdrop
+    document.getElementById('btn-order-menu').addEventListener('click', openOrderPopup);
+    document.getElementById('order-backdrop').addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation(); closeOrderPopup();
+    });
+    document.getElementById('order-popup').addEventListener('pointerdown', (e) => e.stopPropagation());
+
+    document.getElementById('inp-risk').addEventListener('change', (e) => {
+      state.riskPct = Math.max(0.1, Math.min(10, parseFloat(e.target.value) || 0.5));
+      saveState();
+    });
+    document.getElementById('inp-rr').addEventListener('change', (e) => {
+      state.rrRatio = parseFloat(e.target.value) || 1;
+      saveState();
+    });
+    document.getElementById('btn-rr-sync').addEventListener('click', () => {
+      state.rrSync = !state.rrSync;
+      document.getElementById('rr-check-box').classList.toggle('checked', state.rrSync);
+      saveState();
+    });
+    document.getElementById('btn-prep-buy').addEventListener('click', () => startPrepOrder('BUY'));
+    document.getElementById('btn-prep-sell').addEventListener('click', () => startPrepOrder('SELL'));
+    document.getElementById('btn-cancel-prep').addEventListener('click', () => {
+      state.prepOrder = null; renderAll();
+    });
+    document.getElementById('btn-confirm-order').addEventListener('click', confirmOrder);
+
+    // Active position actions
+    document.getElementById('btn-be').addEventListener('click', () => {
+      if (!state.position) return;
+      state.position.sl = state.position.entry;
+      showToast('SLを建値に移動しました');
+      renderAll(); saveState();
+    });
+    document.getElementById('btn-half').addEventListener('click', () => {
+      if (!state.position || state.position.lots < 0.02) return;
+      const half = Math.round((state.position.lots / 2) * 100) / 100;
+      const cb = currentBar();
+      const diff = state.position.side === 'BUY' ? (cb.c - state.position.entry) : (state.position.entry - cb.c);
+      const pnl = diff * half * 100;
+      state.balance += pnl;
+      state.position.lots = +(state.position.lots - half).toFixed(2);
+      showToast(`半決済 (${half.toFixed(2)}L): ${pnl >= 0 ? '+' : ''}${fmtMoney(pnl)}`);
+      renderAll(); saveState();
+    });
+    document.getElementById('btn-close-all').addEventListener('click', () => {
+      if (!state.position) return;
+      const cb = currentBar();
+      closePosition(cb.c, cb.t, '手動');
+    });
+
+    // Replay exit
+    document.getElementById('replay-exit-btn').addEventListener('click', exitReplay);
+
+    // History filters
+    document.querySelectorAll('.filter-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        state.historyFilter = b.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(x => x.classList.toggle('active', x.dataset.filter === state.historyFilter));
+        renderHistory();
+      });
+    });
+
+    // Quick Date modal & Settings Date controls
+    document.getElementById('main-info').addEventListener('click', () => {
+      document.getElementById('modal-date').classList.remove('hidden');
+    });
+    document.getElementById('btn-date-new').addEventListener('click', () =>
+      applyDateJump(document.getElementById('set-start-date').value, document.getElementById('set-start-time').value, true));
+    document.getElementById('btn-date-jump').addEventListener('click', () =>
+      applyDateJump(document.getElementById('set-start-date').value, document.getElementById('set-start-time').value, false));
+    document.getElementById('btn-date-rand').addEventListener('click', jumpRandomDate);
+
+    document.getElementById('q-date-new').addEventListener('click', () =>
+      applyDateJump(document.getElementById('q-start-date').value, document.getElementById('q-start-time').value, true));
+    document.getElementById('q-date-jump').addEventListener('click', () =>
+      applyDateJump(document.getElementById('q-start-date').value, document.getElementById('q-start-time').value, false));
+    document.getElementById('q-date-rand').addEventListener('click', jumpRandomDate);
+
+    // Prop rules save
+    document.getElementById('btn-save-prop').addEventListener('click', () => {
+      state.initBal = Math.max(1000, parseFloat(document.getElementById('set-init-bal').value) || 50000);
+      state.targetPct = Math.max(1, parseFloat(document.getElementById('set-target-pct').value) || 8);
+      state.maxDailyDdPct = Math.max(1, parseFloat(document.getElementById('set-ddd-pct').value) || 5);
+      state.maxTotalDdPct = Math.max(1, parseFloat(document.getElementById('set-mdd-pct').value) || 10);
+      if (state.trades.length === 0 && !state.position) {
+        state.balance = state.initBal; state.peakBal = state.initBal; state.dayStartBal = state.initBal;
+      }
+      renderAll(); saveState();
+      showToast('口座ルールを保存しました');
+    });
+
+    // CSV
+    document.getElementById('csv-file-input').addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) handleCsvImport(e.target.files[0]);
+    });
+
+    // Passcode settings
+    document.getElementById('btn-set-passcode').addEventListener('click', () => {
+      const val = document.getElementById('set-passcode').value.trim();
+      if (!/^\d{4}$/.test(val)) { showToast('4桁の数字を入力してください'); return; }
+      localStorage.setItem(PASSCODE_KEY, val);
+      document.getElementById('set-passcode').value = '';
+      updatePasscodeStatusUI();
+      showToast('パスコードを設定しました');
+    });
+    document.getElementById('btn-clear-passcode').addEventListener('click', () => {
+      localStorage.removeItem(PASSCODE_KEY);
+      updatePasscodeStatusUI();
+      showToast('パスコードを解除しました');
+    });
+
+    // Reset All
+    document.getElementById('btn-reset-all').addEventListener('click', () => {
+      if (!confirm('成績・履歴・描画をすべて初期化しますか？')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state.balance = state.initBal;
+      state.peakBal = state.initBal;
+      state.dayStartBal = state.initBal;
+      state.dayKey = '';
+      state.maxDdPct = 0;
+      state.trades = [];
+      state.position = null;
+      state.prepOrder = null;
+      state.drawings = [];
+      state.selectedDrawId = null;
+      renderAll();
+      showToast('すべて初期化しました');
+    });
+
+    // Generic modal close
+    document.querySelectorAll('[data-close]').forEach(b => {
+      b.addEventListener('click', () => document.getElementById(b.dataset.close).classList.add('hidden'));
+    });
+    document.querySelectorAll('.modal-overlay').forEach(ov => {
+      ov.addEventListener('click', (e) => { if (e.target === ov) ov.classList.add('hidden'); });
+    });
+
+    // Chart Interactions & Split Divider
+    attachChartInteractions('main');
+    attachChartInteractions('htf');
+    setupSplitDivider();
+
+    // Resize handling
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => requestAnimationFrame(() => renderAll()));
+      ro.observe(document.getElementById('charts-stack'));
+    }
+    window.addEventListener('resize', () => requestAnimationFrame(() => renderAll()));
+  }
+
+  // Initialization
+  function initApp() {
+    setupPWA();
+    initPasscodeLock();
+    const saved = loadSavedState();
+
+    const startDate = saved?.startDate || '2025-02-26';
+    const startTime = saved?.startTime || '08:00';
+    generateSynthetic3m(startDate, startTime);
+
+    if (saved?.curTs) {
+      const idx = state.baseBars.findIndex(b => b.t >= saved.curTs);
+      if (idx >= 250) state.curIdx = idx;
+    }
+
+    // Sync initial UI controls with loaded state
+    document.querySelectorAll('.tb-btn[data-tf]').forEach(x => x.classList.toggle('active', x.dataset.tf === state.mainTf));
+    document.getElementById('htf-tf-select').value = state.htfTf;
+    document.getElementById('set-start-date').value = startDate;
+    document.getElementById('set-start-time').value = startTime;
+    document.getElementById('q-start-date').value = startDate;
+    document.getElementById('q-start-time').value = startTime;
+    document.getElementById('set-init-bal').value = state.initBal;
+    document.getElementById('set-target-pct').value = state.targetPct;
+    document.getElementById('set-ddd-pct').value = state.maxDailyDdPct;
+    document.getElementById('set-mdd-pct').value = state.maxTotalDdPct;
+
+    if (state.showHtf) {
+      document.getElementById('btn-htf').classList.add('active');
+      document.getElementById('htf-box').classList.remove('hidden');
+      document.getElementById('split-divider').classList.remove('hidden');
+      document.getElementById('htf-box').style.flex = `0 0 ${(state.htfRatio * 100).toFixed(1)}%`;
+    }
+
+    bindEvents();
+    renderAll();
+    // Safe redraw retries for iOS WebView/Safari initial layout settle
+    setTimeout(renderAll, 80);
+    setTimeout(renderAll, 300);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp);
+  } else {
+    initApp();
+  }
+})();
+</script>
+</body>
+</html>
